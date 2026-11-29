@@ -506,6 +506,37 @@
     }
   }
 
+  function obtenerFechaHoyISO() {
+    var hoy = new Date();
+    var yyyy = hoy.getFullYear();
+    var mm = String(hoy.getMonth() + 1).padStart(2, '0');
+    var dd = String(hoy.getDate()).padStart(2, '0');
+    return yyyy + '-' + mm + '-' + dd;
+  }
+
+  function evaluarEstadoServicio(sv) {
+    if (!sv || !sv.fecha) {
+      return { concluido: false, texto: 'Servicio no realizado' };
+    }
+    var fechaStr = String(sv.fecha).split('T')[0];
+    var hoyStr = obtenerFechaHoyISO();
+
+    // Si se guardó/modificó con la fecha actual o dentro del trimestre vigente (<= 92 días) y no es fecha antigua vencida
+    var partesFecha = fechaStr.split('-');
+    var partesHoy = hoyStr.split('-');
+    if (partesFecha.length === 3 && partesHoy.length === 3) {
+      var dFecha = new Date(parseInt(partesFecha[0], 10), parseInt(partesFecha[1], 10) - 1, parseInt(partesFecha[2], 10));
+      var dHoy = new Date(parseInt(partesHoy[0], 10), parseInt(partesHoy[1], 10) - 1, parseInt(partesHoy[2], 10));
+      var diffDias = Math.floor((dHoy - dFecha) / (1000 * 60 * 60 * 24));
+
+      if (diffDias >= 0 && diffDias <= 92) {
+        return { concluido: true, texto: 'Servicio concluido' };
+      }
+    }
+
+    return { concluido: false, texto: 'Servicio no realizado' };
+  }
+
   function renderizarDatos() {
     var container = document.getElementById('content-list-container');
     var busqueda = document.getElementById('input-buscar').value.toLowerCase();
@@ -599,11 +630,12 @@
 
       var html = '';
       filtrados.forEach(sv => {
+        var estadoSrv = evaluarEstadoServicio(sv);
         var proxCalculado = calcularFechaMasTresMeses(sv.fecha) || sv.proximoServicio || '';
         html += '<div class="card-item">' +
                   '<div class="card-header">' +
                     '<div class="card-title">📋 ' + esc(sv.aula || 'Servicio Técnico') + '</div>' +
-                    '<span class="badge badge-good">Completado</span>' +
+                    '<span class="badge ' + (estadoSrv.concluido ? 'badge-good' : 'badge-bad') + '">' + estadoSrv.texto + '</span>' +
                   '</div>' +
                   '<div class="card-body">' +
                     '<b>Descripción:</b> ' + esc(sv.descripcion || 'Mantenimiento preventivo') + '<br>' +
@@ -913,11 +945,7 @@
     document.getElementById('sv-aula').value = '';
     document.getElementById('sv-tipo-opcion').selectedIndex = 0;
     document.getElementById('sv-desc').value = '';
-    var hoy = new Date();
-    var yyyy = hoy.getFullYear();
-    var mm = String(hoy.getMonth() + 1).padStart(2, '0');
-    var dd = String(hoy.getDate()).padStart(2, '0');
-    document.getElementById('sv-fecha').value = yyyy + '-' + mm + '-' + dd;
+    document.getElementById('sv-fecha').value = obtenerFechaHoyISO();
     calcularProximoServicio();
     document.getElementById('modal-servicio').style.display = 'flex';
   };
@@ -988,13 +1016,29 @@
     var fecha = document.getElementById('sv-fecha').value;
     var proximoServicio = calcularFechaMasTresMeses(fecha);
     document.getElementById('sv-proximo').value = proximoServicio;
+    var estadoActual = evaluarEstadoServicio({ fecha: fecha });
 
     try {
       if (id) {
-        await db.collection('servicios').doc(id).update({ aula, descripcion, fecha, proximoServicio });
+        await db.collection('servicios').doc(id).update({
+          aula,
+          descripcion,
+          fecha,
+          proximoServicio,
+          estadoServicio: estadoActual.texto,
+          fechaActualizacion: new Date().toISOString()
+        });
         alert('¡Servicio actualizado con éxito!');
       } else {
-        await db.collection('servicios').add({ aula, descripcion, fecha, proximoServicio, registradoPor: auth.currentUser.email });
+        await db.collection('servicios').add({
+          aula,
+          descripcion,
+          fecha,
+          proximoServicio,
+          estadoServicio: estadoActual.texto,
+          registradoPor: auth.currentUser.email,
+          fechaCreacion: new Date().toISOString()
+        });
         alert('¡Servicio registrado con éxito!');
       }
       cerrarModales();
