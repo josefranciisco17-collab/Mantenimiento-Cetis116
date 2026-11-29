@@ -180,6 +180,68 @@
     .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 10px; background: rgba(30, 41, 59, 0.6); border: 1px solid var(--line); border-radius: 8px; color: #fff; font-size: 14px; box-sizing: border-box; }
     .form-group input[readonly] { opacity: 0.75; cursor: not-allowed; background: rgba(15, 23, 42, 0.7); }
     .modal-buttons { display: flex; gap: 10px; margin-top: 20px; }
+
+    /* Pestaña / Ventana flotante de notificación */
+    .notice-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.72);
+      backdrop-filter: blur(6px);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 2000;
+      padding: 18px;
+      box-sizing: border-box;
+    }
+    .notice-card {
+      width: 100%;
+      max-width: 360px;
+      background: linear-gradient(160deg, rgba(15, 23, 42, 0.98), rgba(30, 41, 59, 0.96));
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 20px;
+      padding: 24px 20px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+      animation: popIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .notice-card.is-error { border-color: rgba(239, 68, 68, 0.55); }
+    .notice-icon {
+      width: 54px;
+      height: 54px;
+      margin: 0 auto 12px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      color: #34d399;
+    }
+    .notice-card.is-error .notice-icon {
+      background: rgba(239, 68, 68, 0.16);
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #f87171;
+    }
+    .notice-title {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 24px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #fff;
+      margin: 0 0 6px;
+    }
+    .notice-sub {
+      font-size: 13px;
+      color: var(--ink-2);
+      margin: 0 0 18px;
+      line-height: 1.45;
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.92) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
   </style>
 </head>
 <body>
@@ -383,6 +445,16 @@
   </div>
 </div>
 
+<!-- PESTAÑA / VENTANA FLOTANTE "DATOS GUARDADOS" -->
+<div class="notice-overlay" id="notice-modal" onclick="cerrarAviso(event)">
+  <div class="notice-card" id="notice-card" onclick="event.stopPropagation()">
+    <div class="notice-icon" id="notice-icon">✓</div>
+    <h3 class="notice-title" id="notice-title">Datos Guardados</h3>
+    <p class="notice-sub" id="notice-sub">La información se sincronizó correctamente.</p>
+    <button type="button" class="btn btn-primary" style="width:100%;" onclick="cerrarAviso()">Aceptar</button>
+  </div>
+</div>
+
 <!-- Firebase SDKs & OCR -->
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
@@ -413,6 +485,33 @@
   var listaEquiposGlobal = [];
   var listaServiciosGlobal = [];
   var permisosUsuario = { addService: true, editService: true, facturar: true, dictamen: true };
+  var noticeTimer = null;
+
+  window.mostrarAviso = function(titulo, subtitulo, esError) {
+    var overlay = document.getElementById('notice-modal');
+    var card = document.getElementById('notice-card');
+    var icon = document.getElementById('notice-icon');
+    var titleEl = document.getElementById('notice-title');
+    var subEl = document.getElementById('notice-sub');
+
+    card.classList.toggle('is-error', Boolean(esError));
+    icon.textContent = esError ? '!' : '✓';
+    titleEl.textContent = titulo || 'Datos Guardados';
+    subEl.textContent = subtitulo || 'La información se actualizó correctamente.';
+
+    overlay.style.display = 'flex';
+    clearTimeout(noticeTimer);
+    if (!esError) {
+      noticeTimer = setTimeout(function() {
+        cerrarAviso();
+      }, 1800);
+    }
+  };
+
+  window.cerrarAviso = function() {
+    clearTimeout(noticeTimer);
+    document.getElementById('notice-modal').style.display = 'none';
+  };
 
   // Orden natural para Aulas: Aula 1, Aula 2, Aula 3 ... Aula 10
   function compararAulasNatural(a, b) {
@@ -521,7 +620,6 @@
     var fechaStr = String(sv.fecha).split('T')[0];
     var hoyStr = obtenerFechaHoyISO();
 
-    // Si se guardó/modificó con la fecha actual o dentro del trimestre vigente (<= 92 días) y no es fecha antigua vencida
     var partesFecha = fechaStr.split('-');
     var partesHoy = hoyStr.split('-');
     if (partesFecha.length === 3 && partesHoy.length === 3) {
@@ -995,16 +1093,15 @@
     try {
       if (id) {
         await db.collection('equipos').doc(id).update(payload);
-        alert('¡Equipo actualizado con éxito!');
       } else {
         payload.fechaCreacion = new Date().toISOString();
         await db.collection('equipos').add(payload);
-        alert('¡Equipo registrado con éxito!');
       }
       cerrarModales();
-      cargarDatos();
+      await cargarDatos();
+      mostrarAviso('Datos Guardados', 'El equipo quedó registrado y ordenado en Firestore.', false);
     } catch (err) {
-      alert('Error al guardar equipo: ' + err.message);
+      mostrarAviso('Error al Guardar', 'No se pudo guardar el equipo: ' + err.message, true);
     }
   };
 
@@ -1028,7 +1125,6 @@
           estadoServicio: estadoActual.texto,
           fechaActualizacion: new Date().toISOString()
         });
-        alert('¡Servicio actualizado con éxito!');
       } else {
         await db.collection('servicios').add({
           aula,
@@ -1039,12 +1135,12 @@
           registradoPor: auth.currentUser.email,
           fechaCreacion: new Date().toISOString()
         });
-        alert('¡Servicio registrado con éxito!');
       }
       cerrarModales();
-      cargarDatos();
+      await cargarDatos();
+      mostrarAviso('Datos Guardados', 'El servicio y su próximo ciclo a 3 meses se guardaron.', false);
     } catch (err) {
-      alert('Error al guardar servicio: ' + err.message);
+      mostrarAviso('Error al Guardar', 'No se pudo guardar el servicio: ' + err.message, true);
     }
   };
 
@@ -1052,9 +1148,10 @@
     if (confirm('¿Estás seguro de eliminar este equipo?')) {
       try {
         await db.collection('equipos').doc(id).delete();
-        cargarDatos();
+        await cargarDatos();
+        mostrarAviso('Datos Guardados', 'El equipo fue eliminado del registro.', false);
       } catch (err) {
-        alert('Error al eliminar: ' + err.message);
+        mostrarAviso('Error al Eliminar', err.message, true);
       }
     }
   };
@@ -1063,9 +1160,10 @@
     if (confirm('¿Estás seguro de eliminar este registro de servicio?')) {
       try {
         await db.collection('servicios').doc(id).delete();
-        cargarDatos();
+        await cargarDatos();
+        mostrarAviso('Datos Guardados', 'El servicio fue eliminado del historial.', false);
       } catch (err) {
-        alert('Error al eliminar: ' + err.message);
+        mostrarAviso('Error al Eliminar', err.message, true);
       }
     }
   };
