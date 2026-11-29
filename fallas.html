@@ -324,7 +324,7 @@
   <div class="filter-bar">
     <div class="search-box">
       <span>🔍</span>
-      <input type="text" id="input-buscar-falla" placeholder="Escribe código (ej. E1, E4, P4, F0, H6) o síntoma..." oninput="filtrarFallas()">
+      <input type="text" id="input-buscar-falla" placeholder="Escribe código (ej. E1, E4, E9, P0, F1) o síntoma..." oninput="filtrarFallas()">
     </div>
     <select id="filtro-marca-falla" class="brand-select" onchange="filtrarFallas()">
       <option value="TODAS">Todas las marcas</option>
@@ -355,7 +355,7 @@
     <form onsubmit="guardarNuevoCodigo(event)">
       <div class="form-group">
         <label>Código de Error (Display / LED)</label>
-        <input type="text" id="cf-codigo" required placeholder="Ej. E1, E4, P4, F0, CH05" style="text-transform:uppercase;">
+        <input type="text" id="cf-codigo" required placeholder="Ej. E1, E4, E9, P4, F0, CH05" style="text-transform:uppercase;">
       </div>
       <div class="form-group">
         <label>Marcas Compatibles</label>
@@ -363,7 +363,7 @@
       </div>
       <div class="form-group">
         <label>Título / Descripción Breve de la Falla</label>
-        <input type="text" id="cf-titulo" required placeholder="Ej. Falla de comunicación entre unidad interior y exterior">
+        <input type="text" id="cf-titulo" required placeholder="Ej. Falla de comunicación o protección del sistema">
       </div>
       <div class="form-group">
         <label>Nivel de Riesgo</label>
@@ -423,10 +423,8 @@
   var auth = firebase.auth();
   var db = firebase.firestore();
 
-  // Opcional: endpoint backend de IA de visión si deseas análisis multimodal extra
   var AI_FALLAS_ENDPOINT = '';
 
-  // Base de datos integrada de códigos de error más comunes en Mini Split / Inverter
   var CATALOGO_BASE_FALLAS = [
     {
       codigo: 'E1',
@@ -483,6 +481,33 @@
       solucion: '1. Girar manualmente la turbina para descartar obstrucción mecánica o bujes pegados.\n2. Revisar los dos conectores del motor interior en la tarjeta (alimentación y sensor Hall de 3 hilos).\n3. Medir capacitor del ventilador (ej. 1.5 µF - 2.5 µF) y reemplazar motor o capacitor según lectura.'
     },
     {
+      codigo: 'E7',
+      marcas: 'Freyveer, Mirage, Midea, Hisense',
+      titulo: 'Falla de comunicación exterior / error de ventilador exterior o EEPROM según modelo',
+      severidad: 'Alta',
+      consecuencias: 'El sistema impide el arranque sostenido del compresor y muestra bloqueo en el display.',
+      causas: 'Cableado de comunicación suelto o dañado, interferencia eléctrica, obstrucción en ventilador exterior o memoria/tarjeta con fallo.',
+      solucion: '1. Revisar bornes y continuidad del cableado entre evaporador y condensadora.\n2. Verificar giro libre del ventilador exterior y limpieza de rejilla/serpentín.\n3. Desenergizar totalmente unos minutos y probar; si persiste, revisar tarjeta electrónica.'
+    },
+    {
+      codigo: 'E8',
+      marcas: 'Freyveer, Mirage, Mabe, Hisense',
+      titulo: 'Protección por sobrecarga / temperatura elevada o error de motor ventilador según modelo',
+      severidad: 'Alta',
+      consecuencias: 'Detiene la operación de enfriamiento para proteger el motor o el compresor contra sobrecalentamiento.',
+      causas: 'Serpentines sucios, ventilador con giro lento o trabado, falta de refrigerante o exceso de carga térmica en el local.',
+      solucion: '1. Limpiar serpentines interior y exterior y verificar flujo de aire.\n2. Comprobar que el ventilador gire a RPM normales sin atascos.\n3. Medir amperaje y presiones de refrigerante y corregir anomalías.'
+    },
+    {
+      codigo: 'E9',
+      marcas: 'Freyveer, Mirage, Midea, Carrier, York',
+      titulo: 'Protección por nivel alto de agua / falla en sistema de drenaje o protección de tarjeta según modelo',
+      severidad: 'Alta',
+      consecuencias: 'Bloquea el funcionamiento para evitar derrame de agua en el evaporador o daño por humedad en la tarjeta.',
+      causas: 'Charola o manguera de drenaje obstruida, flotador/bomba de condensados activada o con falla, o conexión/protección de tarjeta según serie.',
+      solucion: '1. Cortar energía y revisar charola, manguera y desagüe para descartar taponamiento o contrapendiente.\n2. Si el equipo cuenta con bomba o flotador de condensados, revisar su funcionamiento y conexiones.\n3. Secar cualquier humedad en conectores/tarjeta y restablecer energía.'
+    },
+    {
       codigo: 'F0',
       marcas: 'Freyveer, Mirage, Midea, Carrier, York',
       titulo: 'Falta de gas refrigerante o obstrucción en el sistema frigorífico',
@@ -490,6 +515,69 @@
       consecuencias: 'El compresor trabaja sin enfriamiento por retorno de gas, provocando recalentamiento severo y pérdida total de capacidad térmica.',
       causas: 'Fuga en tuercas flare, válvulas de servicio, serpentín perforado o capilar/válvula de expansión obstruida.',
       solucion: '1. Conectar manómetros (R-410A / R-32 / R-22 según placa) y verificar presión estática y dinámica.\n2. Presurizar con nitrógeno y buscar fuga con espuma detectora en uniones flare y serpentines.\n3. Reparar fuga, hacer vacío profundo (<500 micrones) y cargar refrigerante por peso exacto de ficha técnica.'
+    },
+    {
+      codigo: 'F1',
+      marcas: 'Midea, Carrier, Mirage, Freyveer',
+      titulo: 'Falla en sensor de temperatura ambiente interior (T1)',
+      severidad: 'Media',
+      consecuencias: 'Lectura incorrecta de temperatura ambiente y cortes irregulares del compresor.',
+      causas: 'Sensor NTC de ambiente abierto, en corto o con conector flojo en la tarjeta interior.',
+      solucion: '1. Revisar conector del sensor de ambiente en la tarjeta del evaporador.\n2. Medir resistencia con multímetro y comparar con tabla NTC.\n3. Reemplazar el sensor si está fuera de rango o abierto.'
+    },
+    {
+      codigo: 'F2',
+      marcas: 'Midea, Carrier, Mirage, Freyveer',
+      titulo: 'Falla en sensor de tubería / serpentín del evaporador (T2)',
+      severidad: 'Alta',
+      consecuencias: 'Pérdida de control antihielo del evaporador y riesgo de congelamiento del serpentín.',
+      causas: 'Sensor T2 dañado, mal alojado en el tubo de cobre o con falso contacto.',
+      solucion: '1. Verificar que el sensor esté firme en su pozo del serpentín evaporador.\n2. Medir continuidad y resistencia con multímetro.\n3. Sustituir el sensor si presenta falla.'
+    },
+    {
+      codigo: 'F3',
+      marcas: 'Midea, Carrier, Mirage, Freyveer',
+      titulo: 'Falla en sensor de temperatura exterior / condensador (T4)',
+      severidad: 'Media',
+      consecuencias: 'Ajuste deficiente de protección térmica en unidad exterior y paro de compresor.',
+      causas: 'Sensor exterior expuesto a humedad, cable dañado o fuera de valor óhmico.',
+      solucion: '1. Revisar el sensor de la unidad condensadora y su arnés.\n2. Medir resistencia y reemplazar si está abierto o en corto.'
+    },
+    {
+      codigo: 'F4',
+      marcas: 'Midea, Carrier, Mirage, Freyveer',
+      titulo: 'Falla en sensor de descarga del compresor (T5)',
+      severidad: 'Alta',
+      consecuencias: 'Se pierde el monitoreo de temperatura de descarga del compresor, limitando su operación.',
+      causas: 'Sensor de descarga desconectado, dañado o con lectura errática.',
+      solucion: '1. Localizar el sensor en la tubería de descarga del compresor.\n2. Verificar conexión y resistencia óhmica; sustituir si está defectuoso.'
+    },
+    {
+      codigo: 'P0',
+      marcas: 'Midea, Carrier, Mirage, Freyveer (Inverter)',
+      titulo: 'Protección por sobrecalentamiento del módulo IPM / disipador Inverter',
+      severidad: 'Alta',
+      consecuencias: 'Apaga el compresor Inverter para evitar que el módulo de potencia se queme.',
+      causas: 'Ventilador exterior con bajo flujo o detenido, condensadora sucia, falta de pasta térmica en el IPM o temperatura ambiente extrema.',
+      solucion: '1. Lavar condensadora y verificar giro/RPM del ventilador exterior.\n2. Revisar presión de refrigerante y amperaje.\n3. Si persiste, revisar disipador y pasta térmica del módulo IPM.'
+    },
+    {
+      codigo: 'P1',
+      marcas: 'Midea, Carrier, Mirage, Freyveer (Inverter)',
+      titulo: 'Protección por voltaje demasiado alto o demasiado bajo',
+      severidad: 'Alta',
+      consecuencias: 'Bloquea el compresor y la etapa de potencia para proteger tarjetas y embobinados.',
+      causas: 'Caídas o picos severos de tensión en la acometida eléctrica o falso contacto en alimentación.',
+      solucion: '1. Medir voltaje en línea con multímetro antes y durante el arranque.\n2. Revisar apriete de terminales y estado de la instalación eléctrica.\n3. Estabilizar el suministro eléctrico.'
+    },
+    {
+      codigo: 'P2',
+      marcas: 'Midea, Carrier, Mirage, Freyveer (Inverter)',
+      titulo: 'Protección por sobrecorriente o alta presión en compresor Inverter',
+      severidad: 'Alta',
+      consecuencias: 'Detiene el compresor para evitar daño por exceso de corriente o presión excesiva en el circuito.',
+      causas: 'Exceso de refrigerante, condensador obstruido, compresor forzado o falla en módulo/compresor.',
+      solucion: '1. Medir amperaje en marcha y presiones de operación.\n2. Limpiar condensadora y verificar que no haya sobrecarga de gas.\n3. Revisar bobinado del compresor y tarjeta Inverter.'
     },
     {
       codigo: 'P4',
@@ -526,6 +614,15 @@
       consecuencias: 'El equipo bloquea la operación de enfriamiento para proteger el compresor contra trabajo en vacío.',
       causas: 'Carga baja de gas refrigerante, serpentines extremadamente sucios o sensor T2 descalibrado.',
       solucion: '1. Realizar limpieza completa de evaporador y condensadora.\n2. Verificar presiones y amperaje de trabajo.\n3. Localizar y corregir fuga de refrigerante, hacer vacío y recargar según ficha técnica.'
+    },
+    {
+      codigo: 'DF',
+      marcas: 'Multimarca (Modo Deshielo / Defrost)',
+      titulo: 'Ciclo de deshielo (Defrost) activo en unidad exterior',
+      severidad: 'Media',
+      consecuencias: 'Detiene temporalmente el flujo de aire o cambia ciclo para derretir escarcha en el serpentín exterior.',
+      causas: 'Acumulación normal de escarcha en modo calefacción/baja temperatura, o si ocurre con frecuencia en frío: serpentín sucio, falta de refrigerante o sensor de tubería desvalorizado.',
+      solucion: '1. Esperar a que complete el ciclo normal de deshielo.\n2. Si se activa de forma anómala o constante, revisar presiones de refrigerante, limpieza de serpentines y resistencia del sensor de tubería.'
     }
   ];
 
@@ -653,7 +750,6 @@
     window.location.href = 'dictamenes.html?' + params.toString();
   };
 
-  // Escaneo de foto con OCR + extracción inteligente de códigos de error
   window.escanearFotoFalla = async function(event) {
     var file = event.target.files && event.target.files[0];
     if (!file) return;
@@ -695,7 +791,6 @@
       });
       chipsEl.innerHTML = chipsHtml;
 
-      // Seleccionar automáticamente el primero
       seleccionarCodigoDetectado(candidatos[0]);
     } catch (err) {
       statusEl.textContent = '❌ Error al analizar la imagen: ' + err.message;
@@ -704,7 +799,6 @@
 
   function extraerCodigosDeTexto(texto) {
     var encontrados = [];
-    // Normalizar confusiones típicas de display 7 segmentos (ej. FO -> F0, EO -> E0)
     var limpio = texto.replace(/\b([EFPHU])O\b/g, '$10');
     var matches = limpio.match(/\b(CH\d{2}|[EFPHU]\d{1,2}|EC|EL|EH|OC|DF)\b/g) || [];
 
@@ -712,7 +806,6 @@
       if (encontrados.indexOf(m) === -1) encontrados.push(m);
     });
 
-    // Priorizar los que ya existen en nuestra base de datos
     encontrados.sort(function(a, b) {
       var existeA = listaFallasCombinada.some(function(f) { return f.codigo.toUpperCase() === a; }) ? 0 : 1;
       var existeB = listaFallasCombinada.some(function(f) { return f.codigo.toUpperCase() === b; }) ? 0 : 1;
