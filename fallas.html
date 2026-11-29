@@ -1,0 +1,780 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Diagnóstico de Fallas IA · Clima Hogar</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+  <style>
+    :root {
+      --bg-gradient: linear-gradient(135deg, #0284c7 0%, #0369a1 50%, #0f172a 100%);
+      --surface: rgba(15, 23, 42, 0.88);
+      --surface-2: rgba(30, 41, 59, 0.72);
+      --line: rgba(255, 255, 255, 0.12);
+      --ink: #f8fafc;
+      --ink-2: #94a3b8;
+      --accent: #38bdf8;
+      --accent-ink: #0f172a;
+      --good: #10b981;
+      --bad: #ef4444;
+      --warning: #f59e0b;
+    }
+    body {
+      margin: 0;
+      background: var(--bg-gradient);
+      background-attachment: fixed;
+      color: var(--ink);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      padding: 16px;
+      box-sizing: border-box;
+    }
+    .container { max-width: 840px; margin: 0 auto; padding-bottom: 44px; }
+
+    .header-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 20px;
+      margin-bottom: 18px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+    }
+    .header-title { font-family: 'Barlow Condensed', sans-serif; font-size: 24px; margin: 0 0 4px; color: #fff; text-transform: uppercase; letter-spacing: 0.5px; }
+    .header-subtitle { font-size: 12px; color: var(--accent); text-transform: uppercase; letter-spacing: 1px; font-weight: 700; margin-bottom: 16px; }
+
+    .actions-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 10px; }
+    .btn {
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 12px;
+      text-transform: uppercase;
+      cursor: pointer;
+      border: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.2s ease;
+      text-decoration: none;
+    }
+    .btn-primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+    .btn-secondary { background: var(--surface-2); color: var(--ink); }
+    .btn-warning { background: rgba(245, 158, 11, 0.2); color: #fbbf24; border-color: rgba(245, 158, 11, 0.45); }
+    .btn-info { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.35); }
+    .btn:hover { opacity: 0.92; transform: translateY(-1px); }
+
+    /* Escáner IA por foto */
+    .scanner-card {
+      background: var(--surface);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 18px;
+      padding: 18px;
+      margin-bottom: 18px;
+      backdrop-filter: blur(10px);
+    }
+    .scanner-title {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 19px;
+      text-transform: uppercase;
+      color: #fff;
+      margin: 0 0 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .scanner-desc { font-size: 12.5px; color: var(--ink-2); margin: 0 0 12px; line-height: 1.45; }
+    .scanner-drop {
+      border: 1.5px dashed rgba(56, 189, 248, 0.5);
+      background: rgba(2, 132, 199, 0.12);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .scanner-drop input[type="file"] {
+      width: 100%;
+      color: #fff;
+      font-size: 12.5px;
+    }
+    .scan-preview-wrap {
+      display: none;
+      margin-top: 12px;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .scan-thumb {
+      width: 84px;
+      height: 84px;
+      object-fit: cover;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+    }
+    .scan-status { font-size: 12.5px; color: var(--accent); font-weight: 600; margin-top: 8px; }
+    .detected-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .code-chip {
+      padding: 7px 13px;
+      border-radius: 20px;
+      background: rgba(56, 189, 248, 0.22);
+      border: 1px solid var(--accent);
+      color: #fff;
+      font-weight: 700;
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+    .code-chip:hover { background: var(--accent); color: var(--accent-ink); }
+
+    /* Buscador y filtros */
+    .filter-bar {
+      display: grid;
+      grid-template-columns: 1fr 180px;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 540px) { .filter-bar { grid-template-columns: 1fr; } }
+
+    .search-box {
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 11px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .search-box input {
+      width: 100%;
+      background: transparent;
+      border: 0;
+      color: #fff;
+      font-size: 14px;
+      outline: none;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    .search-box input::placeholder { color: var(--ink-2); }
+
+    .brand-select {
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 11px 12px;
+      color: #fff;
+      font-size: 13px;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      outline: none;
+    }
+
+    /* Tarjetas de diagnóstico */
+    .fault-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 14px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 4px 16px rgba(0,0,0,0.22);
+    }
+    .fault-card.highlight {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25);
+    }
+    .fault-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .fault-code-badge {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 22px;
+      font-weight: 700;
+      background: rgba(239, 68, 68, 0.22);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      padding: 3px 12px;
+      border-radius: 10px;
+      letter-spacing: 0.6px;
+    }
+    .fault-title-wrap { flex: 1; min-width: 200px; }
+    .fault-name { font-size: 16px; font-weight: 700; color: #fff; }
+    .fault-brands { font-size: 11.5px; color: var(--accent); font-weight: 600; margin-top: 2px; }
+
+    .severity-badge {
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .sev-alta { background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.4); }
+    .sev-media { background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4); }
+
+    .fault-section {
+      background: rgba(30, 41, 59, 0.55);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-top: 10px;
+      font-size: 13px;
+      line-height: 1.55;
+    }
+    .fault-section-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 4px;
+      display: block;
+    }
+    .lbl-conseq { color: #f87171; }
+    .lbl-causes { color: #fbbf24; }
+    .lbl-sol { color: #34d399; }
+
+    .fault-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+    }
+
+    /* Modales */
+    .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.75); display: none; justify-content: center; align-items: center; z-index: 1000; padding: 16px; box-sizing: border-box; }
+    .modal-card { background: #0f172a; border: 1px solid var(--line); border-radius: 16px; padding: 22px; width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto; }
+    .modal-card h2 { margin-top: 0; font-family: 'Barlow Condensed', sans-serif; font-size: 22px; color: #fff; text-transform: uppercase; }
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 11px; font-weight: 700; color: var(--ink-2); text-transform: uppercase; margin-bottom: 4px; }
+    .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 10px; background: rgba(30, 41, 59, 0.65); border: 1px solid var(--line); border-radius: 8px; color: #fff; font-size: 13.5px; box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; }
+    .modal-buttons { display: flex; gap: 10px; margin-top: 16px; }
+    .empty-state { text-align: center; padding: 36px; color: var(--ink-2); font-style: italic; }
+
+    /* Ventana flotante "Datos Guardados" */
+    .notice-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.72);
+      backdrop-filter: blur(6px);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 2000;
+      padding: 18px;
+      box-sizing: border-box;
+    }
+    .notice-card {
+      width: 100%;
+      max-width: 350px;
+      background: linear-gradient(160deg, rgba(15, 23, 42, 0.98), rgba(30, 41, 59, 0.96));
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 20px;
+      padding: 24px 20px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    }
+    .notice-icon {
+      width: 52px; height: 52px; margin: 0 auto 12px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center; font-size: 24px;
+      background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(16, 185, 129, 0.45); color: #34d399;
+    }
+    .notice-card.is-error .notice-icon { background: rgba(239, 68, 68, 0.16); border-color: rgba(239, 68, 68, 0.45); color: #f87171; }
+    .notice-title { font-family: 'Barlow Condensed', sans-serif; font-size: 23px; text-transform: uppercase; color: #fff; margin: 0 0 6px; }
+    .notice-sub { font-size: 13px; color: var(--ink-2); margin: 0 0 16px; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+
+  <div class="header-card">
+    <div class="header-title">Diagnóstico Inteligente de Fallas</div>
+    <div class="header-subtitle">Clima Hogar Multi Servicios · CETis 116</div>
+
+    <div class="actions-grid">
+      <button class="btn btn-secondary" onclick="window.location.href='index.html'">← Volver al Sistema</button>
+      <button class="btn btn-primary" onclick="abrirModalNuevoCodigo()">+ Agregar Código</button>
+      <button class="btn btn-secondary" onclick="window.location.href='dictamenes.html'">📋 Ir a Dictámenes</button>
+    </div>
+  </div>
+
+  <!-- ESCÁNER IA POR FOTO -->
+  <div class="scanner-card">
+    <h2 class="scanner-title">📷 Escanear Código de Error con Foto (IA / OCR)</h2>
+    <p class="scanner-desc">Toma una foto al display del evaporador, tarjeta LED o etiqueta de diagnóstico para identificar el código, sus consecuencias y cómo corregirlo.</p>
+    <div class="scanner-drop">
+      <input type="file" id="input-foto-falla" accept="image/*" capture="environment" onchange="escanearFotoFalla(event)">
+    </div>
+    <div class="scan-preview-wrap" id="scan-preview-wrap">
+      <img id="scan-thumb" class="scan-thumb" alt="Captura de falla">
+      <div style="flex:1; min-width:180px;">
+        <div class="scan-status" id="scan-status">Listo para escanear...</div>
+        <div class="detected-chips" id="detected-chips"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BUSCADOR MANUAL Y FILTRO POR MARCA -->
+  <div class="filter-bar">
+    <div class="search-box">
+      <span>🔍</span>
+      <input type="text" id="input-buscar-falla" placeholder="Escribe código (ej. E1, E4, P4, F0, H6) o síntoma..." oninput="filtrarFallas()">
+    </div>
+    <select id="filtro-marca-falla" class="brand-select" onchange="filtrarFallas()">
+      <option value="TODAS">Todas las marcas</option>
+      <option value="Freyveer">Freyveer</option>
+      <option value="Carrier">Carrier</option>
+      <option value="Mirage">Mirage</option>
+      <option value="Midea">Midea</option>
+      <option value="York">York</option>
+      <option value="LG">LG</option>
+      <option value="Mabe">Mabe</option>
+      <option value="Samsung">Samsung</option>
+      <option value="Hisense">Hisense</option>
+      <option value="Trane">Trane</option>
+      <option value="Daikin">Daikin</option>
+    </select>
+  </div>
+
+  <div id="lista-fallas-container">
+    <div class="empty-state">Cargando base de datos de códigos de error...</div>
+  </div>
+
+</div>
+
+<!-- MODAL PARA AGREGAR NUEVO CÓDIGO A FIRESTORE -->
+<div class="modal-overlay" id="modal-codigo">
+  <div class="modal-card">
+    <h2>Registrar Código de Error</h2>
+    <form onsubmit="guardarNuevoCodigo(event)">
+      <div class="form-group">
+        <label>Código de Error (Display / LED)</label>
+        <input type="text" id="cf-codigo" required placeholder="Ej. E1, E4, P4, F0, CH05" style="text-transform:uppercase;">
+      </div>
+      <div class="form-group">
+        <label>Marcas Compatibles</label>
+        <input type="text" id="cf-marcas" required placeholder="Ej. Freyveer, Mirage, Midea, Carrier">
+      </div>
+      <div class="form-group">
+        <label>Título / Descripción Breve de la Falla</label>
+        <input type="text" id="cf-titulo" required placeholder="Ej. Falla de comunicación entre unidad interior y exterior">
+      </div>
+      <div class="form-group">
+        <label>Nivel de Riesgo</label>
+        <select id="cf-severidad">
+          <option value="Alta">Alta (Paro inmediato / riesgo de daño mayor)</option>
+          <option value="Media">Media (Bajo rendimiento / protección activa)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Consecuencias de la Falla</label>
+        <textarea id="cf-consecuencias" rows="2" required placeholder="Qué pasa si no se atiende o cómo afecta al equipo..."></textarea>
+      </div>
+      <div class="form-group">
+        <label>Causas Probables</label>
+        <textarea id="cf-causas" rows="2" required placeholder="Cable de señal sulfatado, sensor fuera de rango, falta de gas..."></textarea>
+      </div>
+      <div class="form-group">
+        <label>Solución y Cómo Corregirlo (Paso a paso)</label>
+        <textarea id="cf-solucion" rows="3" required placeholder="1. Cortar energía... 2. Medir resistencia con multímetro..."></textarea>
+      </div>
+      <div class="modal-buttons">
+        <button type="submit" class="btn btn-primary" style="flex:1;">Guardar Código</button>
+        <button type="button" class="btn btn-secondary" onclick="cerrarModalCodigo()" style="flex:1;">Cancelar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- VENTANA FLOTANTE "DATOS GUARDADOS" -->
+<div class="notice-overlay" id="notice-modal" onclick="cerrarAviso()">
+  <div class="notice-card" id="notice-card" onclick="event.stopPropagation()">
+    <div class="notice-icon" id="notice-icon">✓</div>
+    <h3 class="notice-title" id="notice-title">Datos Guardados</h3>
+    <p class="notice-sub" id="notice-sub">El código se agregó a la base de datos.</p>
+    <button type="button" class="btn btn-primary" style="width:100%;" onclick="cerrarAviso()">Aceptar</button>
+  </div>
+</div>
+
+<!-- Firebase SDKs & OCR -->
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
+<script>
+  var firebaseConfig = {
+    apiKey: "AIzaSyA_JufV6ZSCICVuUrVZEJropD1VKA2bzQs",
+    authDomain: "mantenimientocetis116.firebaseapp.com",
+    databaseURL: "https://mantenimientocetis116-default-rtdb.firebaseio.com",
+    projectId: "mantenimientocetis116",
+    storageBucket: "mantenimientocetis116.firebasestorage.app",
+    messagingSenderId: "556796465966",
+    appId: "1:556796465966:web:b0636bf4ee5ba99c21a0bf"
+  };
+
+  firebase.initializeApp(firebaseConfig);
+  var auth = firebase.auth();
+  var db = firebase.firestore();
+
+  // Opcional: endpoint backend de IA de visión si deseas análisis multimodal extra
+  var AI_FALLAS_ENDPOINT = '';
+
+  // Base de datos integrada de códigos de error más comunes en Mini Split / Inverter
+  var CATALOGO_BASE_FALLAS = [
+    {
+      codigo: 'E1',
+      marcas: 'Freyveer, Mirage, Midea, York, Carrier, Prime',
+      titulo: 'Error de comunicación entre evaporador (unidad interior) y condensadora (unidad exterior)',
+      severidad: 'Alta',
+      consecuencias: 'El equipo detiene el compresor y el ventilador exterior; solo ventila o se bloquea por completo sin enfriar el aula.',
+      causas: 'Cable de señal (S / comunicación) flojo, sulfatado o cortado; variación brusca de voltaje; daño en tarjeta electrónica interior o exterior.',
+      solucion: '1. Desenergizar el equipo desde la pastilla termomagnética.\n2. Revisar continuidad y apriete en bornes L, N y S (señal) en evaporador y condensadora.\n3. Verificar que no haya empalmes húmedos o sulfatados.\n4. Medir voltaje de señal pulsante entre N y S; si no hay pulso, revisar tarjeta inverter exterior.'
+    },
+    {
+      codigo: 'E2',
+      marcas: 'Freyveer, Mirage, Midea, Hisense, Mabe',
+      titulo: 'Falla en sensor de temperatura ambiente interior (T1 / Room Sensor)',
+      severidad: 'Media',
+      consecuencias: 'El aire acondicionado no regula el corte por temperatura, trabaja de forma errática o se apaga antes de enfriar el salón.',
+      causas: 'Sensor NTC de ambiente abierto, en cortocircuito, desvalorizado o conector suelto en la tarjeta del evaporador.',
+      solucion: '1. Retirar tapa frontal y filtros del evaporador.\n2. Localizar el sensor negro ubicado frente al serpentín.\n3. Medir resistencia con multímetro (habitualmente 5 kΩ o 10 kΩ a 25 °C según modelo).\n4. Reemplazar el sensor por uno del mismo valor óhmico si marca circuito abierto o 0 Ω.'
+    },
+    {
+      codigo: 'E3',
+      marcas: 'Freyveer, Mirage, Midea, Carrier, York',
+      titulo: 'Falla en sensor de serpentín / pozo del evaporador (T2 / Pipe Sensor)',
+      severidad: 'Alta',
+      consecuencias: 'Se desactiva la protección anticongelamiento; el serpentín puede bloquearse de hielo y retornar líquido al compresor.',
+      causas: 'Sensor de cobre (pozo) dañado por humedad, cable mordido o fuera de su alojamiento metálico.',
+      solucion: '1. Acceder al costado derecho del serpentín evaporador.\n2. Extraer el sensor metálico del tubo de cobre y limpiar oxidación.\n3. Medir su resistencia a temperatura ambiente (5 kΩ / 10 kΩ) y comprobar que cambie al calentarlo con la mano.\n4. Sustituir el sensor y asegurar buen contacto térmico.'
+    },
+    {
+      codigo: 'E4',
+      marcas: 'Freyveer, Mirage, Midea, Prime, Aux',
+      titulo: 'Falla en sensor de temperatura de condensadora / descarga o protección por alta temperatura',
+      severidad: 'Alta',
+      consecuencias: 'Paro de protección del compresor para evitar sobrecalentamiento del embobinado y degradación del aceite.',
+      causas: 'Condensadora muy sucia, ventilador exterior detenido o lento, falta de refrigerante o sensor exterior dañado.',
+      solucion: '1. Lavar a presión el serpentín de la condensadora.\n2. Verificar que el motor ventilador exterior gire libremente y revisar su capacitor.\n3. Revisar presiones de trabajo y sobrecalentamiento.\n4. Medir sensores de tubería/descarga en la unidad exterior y reemplazar el defectuoso.'
+    },
+    {
+      codigo: 'E5',
+      marcas: 'Mirage, Midea, Carrier, York, Trane',
+      titulo: 'Protección por sobrecorriente o voltaje anormal / falla en sensor exterior',
+      severidad: 'Alta',
+      consecuencias: 'Bloqueo inmediato del compresor para prevenir daño en el módulo IPM o disparo de pastillas eléctricas.',
+      causas: 'Bajo voltaje en la red del plantel, capacitor de marcha deficiente, compresor amarrado o condensadora obstruida.',
+      solucion: '1. Medir voltaje de alimentación en acometida (220V o 110V según placa) en reposo y al arranque.\n2. Medir amperaje de arranque y marcha con amperímetro de gancho.\n3. Revisar capacitores y limpieza del condensador.'
+    },
+    {
+      codigo: 'E6',
+      marcas: 'Freyveer, Mirage, Hisense, Mabe, LG',
+      titulo: 'Error de motor ventilador interior (turbina) o retroalimentación de velocidad (PG)',
+      severidad: 'Alta',
+      consecuencias: 'El evaporador no impulsa aire frío, el serpentín se congela en minutos y el equipo entra en paro.',
+      causas: 'Turbina atascada por suciedad, capacitor de ventilador interior seco, conector Hall suelto o motor PG dañado.',
+      solucion: '1. Girar manualmente la turbina para descartar obstrucción mecánica o bujes pegados.\n2. Revisar los dos conectores del motor interior en la tarjeta (alimentación y sensor Hall de 3 hilos).\n3. Medir capacitor del ventilador (ej. 1.5 µF - 2.5 µF) y reemplazar motor o capacitor según lectura.'
+    },
+    {
+      codigo: 'F0',
+      marcas: 'Freyveer, Mirage, Midea, Carrier, York',
+      titulo: 'Falta de gas refrigerante o obstrucción en el sistema frigorífico',
+      severidad: 'Alta',
+      consecuencias: 'El compresor trabaja sin enfriamiento por retorno de gas, provocando recalentamiento severo y pérdida total de capacidad térmica.',
+      causas: 'Fuga en tuercas flare, válvulas de servicio, serpentín perforado o capilar/válvula de expansión obstruida.',
+      solucion: '1. Conectar manómetros (R-410A / R-32 / R-22 según placa) y verificar presión estática y dinámica.\n2. Presurizar con nitrógeno y buscar fuga con espuma detectora en uniones flare y serpentines.\n3. Reparar fuga, hacer vacío profundo (<500 micrones) y cargar refrigerante por peso exacto de ficha técnica.'
+    },
+    {
+      codigo: 'P4',
+      marcas: 'Freyveer, Mirage, Midea, Carrier',
+      titulo: 'Protección de compresor Inverter / Falla en módulo IPM o voltaje DC',
+      severidad: 'Alta',
+      consecuencias: 'El compresor Inverter no arranca o se apaga a los pocos segundos para evitar cortocircuito en la tarjeta exterior.',
+      causas: 'Variación extrema de voltaje, bornes del compresor sulfatados, bobinas desbalanceadas o módulo IPM dañado en tarjeta exterior.',
+      solucion: '1. Cortar energía y esperar 5 minutos a que descarguen los capacitores principales.\n2. Revisar resistencia entre terminales U, V y W del compresor (deben ser iguales entre sí y sin derivación a tierra).\n3. Verificar alimentación 220V estable hacia la tarjeta exterior y estado del puente rectificador / IPM.'
+    },
+    {
+      codigo: 'H6',
+      marcas: 'Gree, Trane, York, Mirage (modelos Gree)',
+      titulo: 'Falla de retroalimentación del motor ventilador interior',
+      severidad: 'Alta',
+      consecuencias: 'Paro del evaporador tras 30-60 segundos de encendido para evitar congelamiento del serpentín.',
+      causas: 'Cable del sensor de velocidad del motor interior desconectado o cortado, turbina trabada o motor dañado.',
+      solucion: '1. Verificar que la turbina gire suave con la mano.\n2. Revisar el conector pequeño de 3 cables del motor hacia la tarjeta electrónica.\n3. Si llega voltaje al motor pero no envía señal de retorno, reemplazar el motor ventilador interior.'
+    },
+    {
+      codigo: 'CH05',
+      marcas: 'LG (Inverter y Convencional)',
+      titulo: 'Error de comunicación entre unidad interior y unidad exterior LG',
+      severidad: 'Alta',
+      consecuencias: 'La unidad exterior no recibe orden de arranque; el equipo trabaja solo en modo ventilador.',
+      causas: 'Cable de comunicación interrumpido, polaridad invertida en interconexión o daño en circuito de comunicación de tarjeta.',
+      solucion: '1. Revisar que el cableado entre 1(L), 2(N) y 3(C/Señal) coincida exactamente en ambos extremos.\n2. Comprobar que no existan empates flojos.\n3. Medir voltaje DC fluctuante entre N y 3; si es fijo o cero, diagnosticar tarjetas.'
+    },
+    {
+      codigo: 'EC',
+      marcas: 'Midea, Carrier, Mirage, Freyveer',
+      titulo: 'Detección de fuga de refrigerante o eficiencia térmica insuficiente',
+      severidad: 'Alta',
+      consecuencias: 'El equipo bloquea la operación de enfriamiento para proteger el compresor contra trabajo en vacío.',
+      causas: 'Carga baja de gas refrigerante, serpentines extremadamente sucios o sensor T2 descalibrado.',
+      solucion: '1. Realizar limpieza completa de evaporador y condensadora.\n2. Verificar presiones y amperaje de trabajo.\n3. Localizar y corregir fuga de refrigerante, hacer vacío y recargar según ficha técnica.'
+    }
+  ];
+
+  var listaFallasCombinada = [];
+  var codigoResaltado = '';
+
+  function esc(str) {
+    return str ? String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') : '';
+  }
+
+  function mostrarAviso(titulo, subtitulo, esError) {
+    var overlay = document.getElementById('notice-modal');
+    var card = document.getElementById('notice-card');
+    card.classList.toggle('is-error', Boolean(esError));
+    document.getElementById('notice-icon').textContent = esError ? '!' : '✓';
+    document.getElementById('notice-title').textContent = titulo;
+    document.getElementById('notice-sub').textContent = subtitulo;
+    overlay.style.display = 'flex';
+    setTimeout(function() { overlay.style.display = 'none'; }, 1800);
+  }
+
+  function cerrarAviso() {
+    document.getElementById('notice-modal').style.display = 'none';
+  }
+
+  auth.onAuthStateChanged(function(user) {
+    if (!user) {
+      window.location.href = 'login.html';
+      return;
+    }
+    cargarBaseFallas();
+  });
+
+  async function cargarBaseFallas() {
+    var personalizadas = [];
+    try {
+      var snap = await db.collection('codigos_falla').get();
+      snap.forEach(function(doc) {
+        personalizadas.push({ id: doc.id, origen: 'Firestore', ...doc.data() });
+      });
+    } catch (e) {}
+
+    listaFallasCombinada = personalizadosConBase(personalizadas, CATALOGO_BASE_FALLAS);
+    filtrarFallas();
+  }
+
+  function personalizadosConBase(customList, baseList) {
+    var resultado = customList.slice();
+    baseList.forEach(function(baseItem) {
+      var existe = customList.some(function(c) {
+        return (c.codigo || '').toUpperCase() === baseItem.codigo.toUpperCase() &&
+               (c.titulo || '').toLowerCase() === baseItem.titulo.toLowerCase();
+      });
+      if (!existe) resultado.push(baseItem);
+    });
+    return resultado;
+  }
+
+  window.filtrarFallas = function() {
+    var q = (document.getElementById('input-buscar-falla').value || '').trim().toLowerCase();
+    var marcaSel = document.getElementById('filtro-marca-falla').value;
+    var cont = document.getElementById('lista-fallas-container');
+
+    var filtradas = listaFallasCombinada.filter(function(item) {
+      if (marcaSel !== 'TODAS') {
+        if (!(item.marcas || '').toLowerCase().includes(marcaSel.toLowerCase())) return false;
+      }
+      if (!q) return true;
+      var blob = (
+        (item.codigo || '') + ' ' +
+        (item.marcas || '') + ' ' +
+        (item.titulo || '') + ' ' +
+        (item.consecuencias || '') + ' ' +
+        (item.causas || '') + ' ' +
+        (item.solucion || '')
+      ).toLowerCase();
+      return blob.includes(q);
+    });
+
+    if (filtradas.length === 0) {
+      cont.innerHTML = '<div class="empty-state">No se encontraron códigos con ese criterio. Puedes agregarlo con "+ Agregar Código".</div>';
+      return;
+    }
+
+    var html = '';
+    filtradas.forEach(function(f) {
+      var esResaltada = codigoResaltado && (f.codigo || '').toUpperCase() === codigoResaltado.toUpperCase();
+      var sevAlta = (f.severidad || 'Alta').toLowerCase() === 'alta';
+      var solucionHtml = esc(f.solucion || '').replace(/\n/g, '<br>');
+
+      html +=
+        '<div class="fault-card ' + (esResaltada ? 'highlight' : '') + '">' +
+          '<div class="fault-header">' +
+            '<span class="fault-code-badge">' + esc(f.codigo) + '</span>' +
+            '<div class="fault-title-wrap">' +
+              '<div class="fault-name">' + esc(f.titulo) + '</div>' +
+              '<div class="fault-brands">Marcas: ' + esc(f.marcas || 'Multimarca') + '</div>' +
+            '</div>' +
+            '<span class="severity-badge ' + (sevAlta ? 'sev-alta' : 'sev-media') + '">Prioridad ' + esc(f.severidad || 'Alta') + '</span>' +
+          '</div>' +
+          '<div class="fault-section">' +
+            '<span class="fault-section-label lbl-conseq">⚠️ Consecuencias de la falla</span>' +
+            esc(f.consecuencias) +
+          '</div>' +
+          '<div class="fault-section">' +
+            '<span class="fault-section-label lbl-causes">🔎 Causas probables</span>' +
+            esc(f.causas) +
+          '</div>' +
+          '<div class="fault-section">' +
+            '<span class="fault-section-label lbl-sol">🛠️ Solución y cómo corregirlo</span>' +
+            solucionHtml +
+          '</div>' +
+          '<div class="fault-actions">' +
+            '<button type="button" class="btn btn-info" style="padding:7px 12px; font-size:11px;" onclick="enviarADictamen(\'' + esc(f.codigo) + '\', \'' + esc(f.titulo).replace(/'/g, '') + '\')">📋 Usar en Dictamen</button>' +
+          '</div>' +
+        '</div>';
+    });
+    cont.innerHTML = html;
+  };
+
+  window.enviarADictamen = function(codigo, titulo) {
+    var params = new URLSearchParams();
+    params.set('fallaCodigo', codigo);
+    params.set('fallaDetalle', titulo);
+    window.location.href = 'dictamenes.html?' + params.toString();
+  };
+
+  // Escaneo de foto con OCR + extracción inteligente de códigos de error
+  window.escanearFotoFalla = async function(event) {
+    var file = event.target.files && event.target.files[0];
+    if (!file) return;
+
+    var wrap = document.getElementById('scan-preview-wrap');
+    var thumb = document.getElementById('scan-thumb');
+    var statusEl = document.getElementById('scan-status');
+    var chipsEl = document.getElementById('detected-chips');
+
+    wrap.style.display = 'flex';
+    chipsEl.innerHTML = '';
+    statusEl.textContent = '⏳ Analizando imagen con IA / OCR...';
+
+    var reader = new FileReader();
+    reader.onload = function() { thumb.src = reader.result; };
+    reader.readAsDataURL(file);
+
+    try {
+      var res = await Tesseract.recognize(file, 'eng+spa', {
+        logger: function(m) {
+          if (m.status === 'recognizing text' && typeof m.progress === 'number') {
+            statusEl.textContent = '⏳ Escaneando display/etiqueta: ' + Math.round(m.progress * 100) + '%';
+          }
+        }
+      });
+
+      var texto = ((res && res.data && res.data.text) ? res.data.text : '').toUpperCase();
+      var candidatos = extraerCodigosDeTexto(texto);
+
+      if (candidatos.length === 0) {
+        statusEl.textContent = '⚠️ No se leyó un código claro en la foto. Acerca la cámara al display o escríbelo abajo.';
+        return;
+      }
+
+      statusEl.textContent = '✅ Código(s) detectado(s) — toca uno para ver diagnóstico y solución:';
+      var chipsHtml = '';
+      candidatos.forEach(function(cod) {
+        chipsHtml += '<button type="button" class="code-chip" onclick="seleccionarCodigoDetectado(\'' + esc(cod) + '\')">' + esc(cod) + '</button>';
+      });
+      chipsEl.innerHTML = chipsHtml;
+
+      // Seleccionar automáticamente el primero
+      seleccionarCodigoDetectado(candidatos[0]);
+    } catch (err) {
+      statusEl.textContent = '❌ Error al analizar la imagen: ' + err.message;
+    }
+  };
+
+  function extraerCodigosDeTexto(texto) {
+    var encontrados = [];
+    // Normalizar confusiones típicas de display 7 segmentos (ej. FO -> F0, EO -> E0)
+    var limpio = texto.replace(/\b([EFPHU])O\b/g, '$10');
+    var matches = limpio.match(/\b(CH\d{2}|[EFPHU]\d{1,2}|EC|EL|EH|OC|DF)\b/g) || [];
+
+    matches.forEach(function(m) {
+      if (encontrados.indexOf(m) === -1) encontrados.push(m);
+    });
+
+    // Priorizar los que ya existen en nuestra base de datos
+    encontrados.sort(function(a, b) {
+      var existeA = listaFallasCombinada.some(function(f) { return f.codigo.toUpperCase() === a; }) ? 0 : 1;
+      var existeB = listaFallasCombinada.some(function(f) { return f.codigo.toUpperCase() === b; }) ? 0 : 1;
+      return existeA - existeB;
+    });
+
+    return encontrados.slice(0, 6);
+  }
+
+  window.seleccionarCodigoDetectado = function(cod) {
+    codigoResaltado = cod;
+    document.getElementById('input-buscar-falla').value = cod;
+    filtrarFallas();
+  };
+
+  window.abrirModalNuevoCodigo = function() {
+    document.getElementById('cf-codigo').value = '';
+    document.getElementById('cf-marcas').value = '';
+    document.getElementById('cf-titulo').value = '';
+    document.getElementById('cf-severidad').value = 'Alta';
+    document.getElementById('cf-consecuencias').value = '';
+    document.getElementById('cf-causas').value = '';
+    document.getElementById('cf-solucion').value = '';
+    document.getElementById('modal-codigo').style.display = 'flex';
+  };
+
+  window.cerrarModalCodigo = function() {
+    document.getElementById('modal-codigo').style.display = 'none';
+  };
+
+  window.guardarNuevoCodigo = async function(e) {
+    e.preventDefault();
+    var codigo = document.getElementById('cf-codigo').value.trim().toUpperCase();
+    var marcas = document.getElementById('cf-marcas').value.trim();
+    var titulo = document.getElementById('cf-titulo').value.trim();
+    var severidad = document.getElementById('cf-severidad').value;
+    var consecuencias = document.getElementById('cf-consecuencias').value.trim();
+    var causas = document.getElementById('cf-causas').value.trim();
+    var solucion = document.getElementById('cf-solucion').value.trim();
+
+    try {
+      await db.collection('codigos_falla').add({
+        codigo: codigo,
+        marcas: marcas,
+        titulo: titulo,
+        severidad: severidad,
+        consecuencias: consecuencias,
+        causas: causas,
+        solucion: solucion,
+        registradoPor: auth.currentUser ? auth.currentUser.email : 'N/D',
+        fechaCreacion: new Date().toISOString()
+      });
+      cerrarModalCodigo();
+      codigoResaltado = codigo;
+      document.getElementById('input-buscar-falla').value = codigo;
+      await cargarBaseFallas();
+      mostrarAviso('Datos Guardados', 'El código ' + codigo + ' se guardó en la base de fallas.', false);
+    } catch (err) {
+      mostrarAviso('Error al Guardar', err.message, true);
+    }
+  };
+</script>
+
+</body>
+</html>
