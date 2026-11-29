@@ -9,7 +9,7 @@
     :root { --bg: #030712; --surface: #0f172a; --surface-2: #1e293b; --ink: #f8fafc; --ink-2: #94a3b8; --line: #334155; --accent: #06b6d4; --accent-ink: #082f49; --bad: #ef4444; --good: #10b981; }
     body { margin: 0; background: var(--bg); color: var(--ink); font-family: 'Plus Jakarta Sans', sans-serif; padding: 20px; }
     .container { max-width: 1024px; margin: 0 auto; }
-    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; border-bottom: 1px solid var(--line); padding-bottom: 12px; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; border-bottom: 1px solid var(--line); padding-bottom: 12px; gap: 12px; flex-wrap: wrap; }
     .header h1 { font-family: 'Barlow Condensed', sans-serif; font-size: 26px; margin: 0; color: #fff; text-transform: uppercase; }
     
     /* Pestañas de Navegación del Panel */
@@ -24,9 +24,9 @@
     .user-row:last-child { border-bottom: none; }
     
     /* Estilos para la matriz de permisos */
-    .permissions-matrix { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-top: 14px; width: 100%; background: var(--bg); padding: 16px; border-radius: 8px; border: 1px solid var(--line); }
+    .permissions-matrix { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-top: 14px; width: 100%; background: var(--bg); padding: 16px; border-radius: 8px; border: 1px solid var(--line); }
     .permission-label { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--ink); cursor: pointer; padding: 6px 0;}
-    .permission-label input { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
+    .permission-label input { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; flex-shrink: 0; }
 
     .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-bottom: 24px; }
     .stat-box { background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 20px; text-align: center; }
@@ -245,6 +245,9 @@
         var uid = doc.id;
         var p = u.permisos || {};
         var esAdmin = (u.email === adminEmail);
+        var permLote = (p.lote !== undefined) ? Boolean(p.lote) : true;
+        var permExcel = (p.excel !== undefined) ? Boolean(p.excel) : true;
+        var permFallas = (p.fallas !== undefined) ? Boolean(p.fallas) : true;
 
         html += '<div style="padding: 16px 0; border-bottom: 1px solid var(--line);">' +
                   '<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">' +
@@ -258,6 +261,9 @@
                     '<label class="permission-label"><input type="checkbox" id="p-edit-' + uid + '" ' + (p.editService ? 'checked' : '') + '> Modificar Servicios</label>' +
                     '<label class="permission-label"><input type="checkbox" id="p-factura-' + uid + '" ' + (p.facturar ? 'checked' : '') + '> Facturar</label>' +
                     '<label class="permission-label"><input type="checkbox" id="p-dictamen-' + uid + '" ' + (p.dictamen ? 'checked' : '') + '> Hacer Dictámenes</label>' +
+                    '<label class="permission-label"><input type="checkbox" id="p-lote-' + uid + '" ' + (permLote ? 'checked' : '') + '> Registro en Lote (⚡ Lote)</label>' +
+                    '<label class="permission-label"><input type="checkbox" id="p-excel-' + uid + '" ' + (permExcel ? 'checked' : '') + '> Exportar Excel (📊 Excel)</label>' +
+                    '<label class="permission-label"><input type="checkbox" id="p-fallas-' + uid + '" ' + (permFallas ? 'checked' : '') + '> Diagnóstico de Fallas IA (⚠️ Fallas)</label>' +
                   '</div>' +
                   '<button class="btn btn-save" onclick="guardarPermisos(\'' + uid + '\')">Guardar Permisos</button>';
         }
@@ -274,7 +280,10 @@
       addService: document.getElementById('p-add-' + uid).checked,
       editService: document.getElementById('p-edit-' + uid).checked,
       facturar: document.getElementById('p-factura-' + uid).checked,
-      dictamen: document.getElementById('p-dictamen-' + uid).checked
+      dictamen: document.getElementById('p-dictamen-' + uid).checked,
+      lote: document.getElementById('p-lote-' + uid).checked,
+      excel: document.getElementById('p-excel-' + uid).checked,
+      fallas: document.getElementById('p-fallas-' + uid).checked
     };
     try {
       await db.collection('usuarios_registrados').doc(uid).update({ permisos: permisos });
