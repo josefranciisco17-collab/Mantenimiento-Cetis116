@@ -62,6 +62,7 @@
     .btn-secondary { background: var(--surface-2); color: var(--ink); }
     .btn-danger { background: rgba(239, 68, 68, 0.2); color: #f87171; border-color: rgba(239, 68, 68, 0.4); }
     .btn-warning { background: rgba(245, 158, 11, 0.2); color: #fbbf24; border-color: rgba(245, 158, 11, 0.4); }
+    .btn-info { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.35); }
     .btn:hover { opacity: 0.9; transform: translateY(-1px); }
 
     .search-box {
@@ -136,9 +137,9 @@
       backdrop-filter: blur(10px);
       box-shadow: 0 4px 16px rgba(0,0,0,0.2);
     }
-    .card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+    .card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; gap: 8px; }
     .card-title { font-size: 16px; font-weight: 700; color: #fff; }
-    .badge { padding: 4px 10px; border-radius: 8px; font-size: 11px; font-weight: 700; text-transform: uppercase; }
+    .badge { padding: 4px 10px; border-radius: 8px; font-size: 11px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
     .badge-good { background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4); }
     .badge-bad { background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.4); }
 
@@ -146,13 +147,13 @@
     .card-actions { display: flex; gap: 8px; border-top: 1px solid var(--line); padding-top: 12px; justify-content: flex-end; flex-wrap: wrap; }
     .empty-state { text-align: center; padding: 40px; color: var(--ink-2); font-style: italic; }
 
-    /* Ficha Técnica */
-    .ocr-box {
+    /* Ficha Técnica y Checklist Técnico */
+    .ocr-box, .checklist-box {
       background: rgba(2, 132, 199, 0.12);
       border: 1px dashed rgba(56, 189, 248, 0.45);
       border-radius: 12px;
       padding: 12px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
     .ocr-status { font-size: 12px; color: var(--accent); margin-top: 8px; font-weight: 600; }
     .ocr-raw {
@@ -167,6 +168,30 @@
       overflow-y: auto;
       white-space: pre-wrap;
       display: none;
+    }
+    .checklist-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    @media (max-width: 480px) { .checklist-grid { grid-template-columns: 1fr; } }
+    .check-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--ink);
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px;
+      cursor: pointer;
+    }
+    .check-item input[type="checkbox"] {
+      width: auto;
+      margin: 0;
+      accent-color: var(--accent);
     }
     .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     @media (max-width: 480px) { .form-row-2 { grid-template-columns: 1fr; } }
@@ -272,11 +297,8 @@
     <span style="color: var(--good); font-weight: 600;">● Seguro</span>
   </div>
 
-  <div class="filter-chips">
-    <button class="chip active" onclick="filtrarEstado('todos', event)">Todos</button>
-    <button class="chip" onclick="filtrarEstado('vencidos', event)">Vencidos (>2m)</button>
-    <button class="chip" onclick="filtrarEstado('proximos', event)">Próximos 30d</button>
-    <button class="chip" onclick="filtrarEstado('pendientes', event)">Pendientes</button>
+  <div class="filter-chips" id="filter-chips-container">
+    <!-- Se carga dinámicamente según pestaña -->
   </div>
 
   <div id="content-list-container">
@@ -304,7 +326,7 @@
       <input type="hidden" id="eq-id">
       <div class="form-group">
         <label>Aula o Zona</label>
-        <input type="text" id="eq-aula" required placeholder="Ej. Aula 1, Aula 2 o Laboratorio de Cómputo 1">
+        <input type="text" id="eq-aula" required placeholder="Ej. Aula 1, Aula 2 o Aula 01 - Equipo 1">
       </div>
       <div class="form-group">
         <label>Marca del Equipo</label>
@@ -403,10 +425,21 @@
     <h2 id="modal-servicio-titulo">Registrar Mantenimiento / Servicio</h2>
     <form id="form-nuevo-servicio" onsubmit="guardarServicio(event)">
       <input type="hidden" id="sv-id">
+      <input type="hidden" id="sv-equipo-id">
+      <input type="hidden" id="sv-serie-equipo">
+
+      <div class="form-group">
+        <label>Seleccionar Equipo Registrado (Vinculación)</label>
+        <select id="sv-equipo-select" onchange="seleccionarEquipoParaServicio()">
+          <option value="">-- Seleccionar equipo registrado --</option>
+        </select>
+      </div>
+
       <div class="form-group">
         <label>Aula o Equipo Atendido</label>
-        <input type="text" id="sv-aula" required placeholder="Ej. Aula 1">
+        <input type="text" id="sv-aula" required placeholder="Ej. Aula 1 o Aula 01 - Equipo 1">
       </div>
+
       <div class="form-group">
         <label>Tipo de Servicio (Opciones rápidas)</label>
         <select id="sv-tipo-opcion" onchange="aplicarTipoServicio()">
@@ -421,10 +454,43 @@
           <option value="Mantenimiento correctivo y reparación">Mantenimiento correctivo y reparación</option>
         </select>
       </div>
+
+      <!-- Checklist técnico rápido -->
+      <div class="checklist-box">
+        <label style="color: var(--accent);">✅ Checklist Técnico Rápido</label>
+        <div class="checklist-grid" id="sv-checklist-container">
+          <label class="check-item"><input type="checkbox" value="Limpieza de evaporador" onchange="actualizarDesdeChecklist()"> Limpieza de evaporador</label>
+          <label class="check-item"><input type="checkbox" value="Limpieza de condensadora" onchange="actualizarDesdeChecklist()"> Limpieza de condensadora</label>
+          <label class="check-item"><input type="checkbox" value="Lavado de filtros" onchange="actualizarDesdeChecklist()"> Lavado de filtros</label>
+          <label class="check-item"><input type="checkbox" value="Limpieza de charola y drenaje" onchange="actualizarDesdeChecklist()"> Charola y drenaje</label>
+          <label class="check-item"><input type="checkbox" value="Revisión de presiones/refrigerante" onchange="actualizarDesdeChecklist()"> Presiones / refrigerante</label>
+          <label class="check-item"><input type="checkbox" value="Medición de amperaje y voltaje" onchange="actualizarDesdeChecklist()"> Amperaje y voltaje</label>
+          <label class="check-item"><input type="checkbox" value="Apriete de conexiones eléctricas" onchange="actualizarDesdeChecklist()"> Conexiones eléctricas</label>
+        </div>
+      </div>
+
       <div class="form-group">
         <label>Tipo de Servicio / Descripción</label>
-        <textarea id="sv-desc" rows="3" required placeholder="Selecciona una opción arriba o escribe el detalle del servicio..."></textarea>
+        <textarea id="sv-desc" rows="3" required placeholder="Selecciona una opción, marca el checklist o escribe el detalle..."></textarea>
       </div>
+
+      <!-- Lecturas técnicas opcionales -->
+      <div class="form-row-2">
+        <div class="form-group">
+          <label>Amperaje Medido (A)</label>
+          <input type="text" id="sv-amperaje" placeholder="Ej. 6.8 A">
+        </div>
+        <div class="form-group">
+          <label>Presión / Refrigerante</label>
+          <input type="text" id="sv-presion" placeholder="Ej. 120 PSI R-410A">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Observaciones / Fallas Detectadas</label>
+        <input type="text" id="sv-observaciones" placeholder="Opcional: capacitor débil, ruido en turbina, etc.">
+      </div>
+
       <div class="form-group">
         <label>Fecha en que se Realizó el Servicio</label>
         <input type="date" id="sv-fecha" required onchange="calcularProximoServicio()">
@@ -481,7 +547,8 @@
   var AI_FICHA_ENDPOINT = '';
 
   var tabActual = 'equipos';
-  var filtroActual = 'todos';
+  var filtroEquiposActual = 'todos';
+  var filtroServiciosActual = 'todos';
   var listaEquiposGlobal = [];
   var listaServiciosGlobal = [];
   var permisosUsuario = { addService: true, editService: true, facturar: true, dictamen: true };
@@ -552,6 +619,7 @@
     }
 
     construirBotonera(user.email);
+    renderizarChipsFiltro();
     cargarDatos();
   });
 
@@ -571,19 +639,64 @@
     container.innerHTML = html;
   }
 
+  function renderizarChipsFiltro() {
+    var cont = document.getElementById('filter-chips-container');
+    if (tabActual === 'equipos') {
+      cont.innerHTML =
+        '<button class="chip ' + (filtroEquiposActual === 'todos' ? 'active' : '') + '" onclick="filtrarEstado(\'todos\', event)">Todos</button>' +
+        '<button class="chip ' + (filtroEquiposActual === 'vencidos' ? 'active' : '') + '" onclick="filtrarEstado(\'vencidos\', event)">Vencidos (>2m)</button>' +
+        '<button class="chip ' + (filtroEquiposActual === 'proximos' ? 'active' : '') + '" onclick="filtrarEstado(\'proximos\', event)">Próximos 30d</button>' +
+        '<button class="chip ' + (filtroEquiposActual === 'pendientes' ? 'active' : '') + '" onclick="filtrarEstado(\'pendientes\', event)">Pendientes</button>';
+    } else {
+      cont.innerHTML =
+        '<button class="chip ' + (filtroServiciosActual === 'todos' ? 'active' : '') + '" onclick="filtrarEstado(\'todos\', event)">Todos</button>' +
+        '<button class="chip ' + (filtroServiciosActual === 'concluido' ? 'active' : '') + '" onclick="filtrarEstado(\'concluido\', event)">Servicio concluido</button>' +
+        '<button class="chip ' + (filtroServiciosActual === 'no_realizado' ? 'active' : '') + '" onclick="filtrarEstado(\'no_realizado\', event)">Servicio no realizado</button>' +
+        '<button class="chip ' + (filtroServiciosActual === 'por_vencer' ? 'active' : '') + '" onclick="filtrarEstado(\'por_vencer\', event)">Próximos a vencer</button>';
+    }
+  }
+
   function cambiarTab(tab) {
     tabActual = tab;
     document.getElementById('tab-equipos-btn').classList.toggle('active', tab === 'equipos');
     document.getElementById('tab-servicios-btn').classList.toggle('active', tab === 'servicios');
+    renderizarChipsFiltro();
     renderizarDatos();
   }
 
   function filtrarEstado(filtro, e) {
-    filtroActual = filtro;
-    document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
-    e.target.classList.add('active');
+    if (tabActual === 'equipos') filtroEquiposActual = filtro;
+    else filtroServiciosActual = filtro;
+    document.querySelectorAll('#filter-chips-container .chip').forEach(c => c.classList.remove('active'));
+    if (e && e.target) e.target.classList.add('active');
     renderizarDatos();
   }
+
+  function poblarSelectorEquipos(equipoIdActual, aulaActual) {
+    var sel = document.getElementById('sv-equipo-select');
+    var html = '<option value="">-- Seleccionar equipo registrado --</option>';
+    listaEquiposGlobal.forEach(function(eq) {
+      var etiqueta = (eq.aula || 'Sin aula') + (eq.marca ? ' · ' + eq.marca : '') + (eq.serie ? ' · Serie: ' + eq.serie : '');
+      var selected = (equipoIdActual && eq.id === equipoIdActual) || (!equipoIdActual && aulaActual && (eq.aula || '').toLowerCase() === aulaActual.toLowerCase()) ? ' selected' : '';
+      html += '<option value="' + esc(eq.id) + '"' + selected + '>' + esc(etiqueta) + '</option>';
+    });
+    sel.innerHTML = html;
+  }
+
+  window.seleccionarEquipoParaServicio = function() {
+    var eqId = document.getElementById('sv-equipo-select').value;
+    if (!eqId) {
+      document.getElementById('sv-equipo-id').value = '';
+      document.getElementById('sv-serie-equipo').value = '';
+      return;
+    }
+    var eq = listaEquiposGlobal.find(function(e) { return e.id === eqId; });
+    if (eq) {
+      document.getElementById('sv-equipo-id').value = eq.id;
+      document.getElementById('sv-aula').value = eq.aula || '';
+      document.getElementById('sv-serie-equipo').value = eq.serie || '';
+    }
+  };
 
   async function cargarDatos() {
     try {
@@ -599,6 +712,7 @@
       listaServiciosGlobal.sort(compararAulasNatural);
       document.getElementById('count-servicios').textContent = listaServiciosGlobal.length;
 
+      poblarSelectorEquipos('', '');
       renderizarDatos();
     } catch (err) {
       document.getElementById('content-list-container').innerHTML = '<div class="empty-state" style="color:var(--bad);">Error al cargar datos de Firestore.</div>';
@@ -615,7 +729,7 @@
 
   function evaluarEstadoServicio(sv) {
     if (!sv || !sv.fecha) {
-      return { concluido: false, texto: 'Servicio no realizado' };
+      return { concluido: false, texto: 'Servicio no realizado', proximoAVencer: false };
     }
     var fechaStr = String(sv.fecha).split('T')[0];
     var hoyStr = obtenerFechaHoyISO();
@@ -626,13 +740,28 @@
       var dFecha = new Date(parseInt(partesFecha[0], 10), parseInt(partesFecha[1], 10) - 1, parseInt(partesFecha[2], 10));
       var dHoy = new Date(parseInt(partesHoy[0], 10), parseInt(partesHoy[1], 10) - 1, parseInt(partesHoy[2], 10));
       var diffDias = Math.floor((dHoy - dFecha) / (1000 * 60 * 60 * 24));
+      var proximoAVencer = diffDias >= 62 && diffDias <= 92;
 
       if (diffDias >= 0 && diffDias <= 92) {
-        return { concluido: true, texto: 'Servicio concluido' };
+        return { concluido: true, texto: 'Servicio concluido', proximoAVencer: proximoAVencer };
       }
     }
 
-    return { concluido: false, texto: 'Servicio no realizado' };
+    return { concluido: false, texto: 'Servicio no realizado', proximoAVencer: false };
+  }
+
+  function irAModuloDesdeServicio(destino, svId) {
+    var sv = listaServiciosGlobal.find(function(s) { return s.id === svId; });
+    if (!sv) {
+      window.location.href = destino;
+      return;
+    }
+    var params = new URLSearchParams();
+    if (sv.aula) params.set('aula', sv.aula);
+    if (sv.fecha) params.set('fecha', sv.fecha);
+    if (sv.serieEquipo) params.set('serie', sv.serieEquipo);
+    params.set('servicioId', sv.id);
+    window.location.href = destino + '?' + params.toString();
   }
 
   function renderizarDatos() {
@@ -656,15 +785,15 @@
           ).toLowerCase();
           if (!texto.includes(busqueda)) return false;
 
-          if (filtroActual !== 'todos') {
-            if (!eq.ultimoServicio) return filtroActual === 'pendientes';
+          if (filtroEquiposActual !== 'todos') {
+            if (!eq.ultimoServicio) return filtroEquiposActual === 'pendientes';
             var fechaServ = new Date(eq.ultimoServicio);
             var hoy = new Date();
             var mesesDif = (hoy.getFullYear() - fechaServ.getFullYear()) * 12 + (hoy.getMonth() - fechaServ.getMonth());
             
-            if (filtroActual === 'vencidos' && mesesDif < 2) return false;
-            if (filtroActual === 'proximos' && (mesesDif < 1 || mesesDif > 2)) return false;
-            if (filtroActual === 'pendientes' && mesesDif < 2) return false;
+            if (filtroEquiposActual === 'vencidos' && mesesDif < 2) return false;
+            if (filtroEquiposActual === 'proximos' && (mesesDif < 1 || mesesDif > 2)) return false;
+            if (filtroEquiposActual === 'pendientes' && mesesDif < 2) return false;
           }
           return true;
         })
@@ -716,13 +845,28 @@
     } else {
       var filtrados = listaServiciosGlobal
         .filter(sv => {
-          var texto = ((sv.descripcion || '') + ' ' + (sv.aula || '') + ' ' + (sv.registradoPor || '')).toLowerCase();
-          return texto.includes(busqueda);
+          var texto = (
+            (sv.descripcion || '') + ' ' +
+            (sv.aula || '') + ' ' +
+            (sv.serieEquipo || '') + ' ' +
+            (sv.amperaje || '') + ' ' +
+            (sv.presion || '') + ' ' +
+            (sv.observaciones || '') + ' ' +
+            (sv.registradoPor || '')
+          ).toLowerCase();
+          if (!texto.includes(busqueda)) return false;
+
+          var estadoSrv = evaluarEstadoServicio(sv);
+          if (filtroServiciosActual === 'concluido' && !estadoSrv.concluido) return false;
+          if (filtroServiciosActual === 'no_realizado' && estadoSrv.concluido) return false;
+          if (filtroServiciosActual === 'por_vencer' && !estadoSrv.proximoAVencer) return false;
+
+          return true;
         })
         .sort(compararAulasNatural);
 
       if (filtrados.length === 0) {
-        container.innerHTML = '<div class="empty-state">No hay servicios registrados en el historial.</div>';
+        container.innerHTML = '<div class="empty-state">No hay servicios que coincidan con el filtro.</div>';
         return;
       }
 
@@ -730,6 +874,12 @@
       filtrados.forEach(sv => {
         var estadoSrv = evaluarEstadoServicio(sv);
         var proxCalculado = calcularFechaMasTresMeses(sv.fecha) || sv.proximoServicio || '';
+
+        var lecturas = [];
+        if (sv.serieEquipo) lecturas.push('<b>Serie:</b> ' + esc(sv.serieEquipo));
+        if (sv.amperaje) lecturas.push('<b>Amperaje:</b> ' + esc(sv.amperaje));
+        if (sv.presion) lecturas.push('<b>Presión/Ref:</b> ' + esc(sv.presion));
+
         html += '<div class="card-item">' +
                   '<div class="card-header">' +
                     '<div class="card-title">📋 ' + esc(sv.aula || 'Servicio Técnico') + '</div>' +
@@ -737,18 +887,21 @@
                   '</div>' +
                   '<div class="card-body">' +
                     '<b>Descripción:</b> ' + esc(sv.descripcion || 'Mantenimiento preventivo') + '<br>' +
+                    (lecturas.length ? lecturas.join(' · ') + '<br>' : '') +
+                    (sv.observaciones ? '<b>Observaciones:</b> ' + esc(sv.observaciones) + '<br>' : '') +
                     '<b>Fecha de Servicio:</b> ' + (sv.fecha ? formatearFechaLocal(sv.fecha) : 'N/D') + '<br>' +
                     '<b>Próximo Servicio (3 meses):</b> <span style="color:var(--accent); font-weight:700;">' + (proxCalculado ? formatearFechaLocal(proxCalculado) : 'N/D') + '</span><br>' +
                     '<b>Registrado por:</b> ' + esc(sv.registradoPor || 'N/D') +
-                  '</div>';
+                  '</div>' +
+                  '<div class="card-actions">' +
+                    '<button class="btn btn-info" style="padding: 6px 12px; font-size: 11px;" onclick="irAModuloDesdeServicio(\'dictamenes.html\', \'' + sv.id + '\')">📋 Dictamen</button>' +
+                    '<button class="btn btn-info" style="padding: 6px 12px; font-size: 11px;" onclick="irAModuloDesdeServicio(\'facturas.html\', \'' + sv.id + '\')">📄 Factura</button>';
 
         if (esAdmin || permisosUsuario.editService) {
-          html += '<div class="card-actions">' +
-                    '<button class="btn btn-warning" style="padding: 6px 12px; font-size: 11px;" onclick="editarServicio(\'' + sv.id + '\')">Editar</button>' +
-                    '<button class="btn btn-danger" style="padding: 6px 12px; font-size: 11px;" onclick="eliminarServicio(\'' + sv.id + '\')">Eliminar</button>' +
-                  '</div>';
+          html += '<button class="btn btn-warning" style="padding: 6px 12px; font-size: 11px;" onclick="editarServicio(\'' + sv.id + '\')">Editar</button>' +
+                  '<button class="btn btn-danger" style="padding: 6px 12px; font-size: 11px;" onclick="eliminarServicio(\'' + sv.id + '\')">Eliminar</button>';
         }
-        html += '</div>';
+        html += '</div></div>';
       });
       container.innerHTML = html;
     }
@@ -1023,6 +1176,21 @@
     }
   };
 
+  window.actualizarDesdeChecklist = function() {
+    var checks = document.querySelectorAll('#sv-checklist-container input[type="checkbox"]:checked');
+    var marcadas = [];
+    checks.forEach(function(ch) { marcadas.push(ch.value); });
+    if (marcadas.length > 0) {
+      document.getElementById('sv-desc').value = marcadas.join(', ');
+    }
+  };
+
+  function limpiarChecklistServicio() {
+    document.querySelectorAll('#sv-checklist-container input[type="checkbox"]').forEach(function(ch) {
+      ch.checked = false;
+    });
+  }
+
   function sincronizarSelectorTipoServicio(descripcionActual) {
     var sel = document.getElementById('sv-tipo-opcion');
     var descTrim = (descripcionActual || '').trim();
@@ -1035,14 +1203,29 @@
       }
     }
     if (!encontrada) sel.selectedIndex = 0;
+
+    limpiarChecklistServicio();
+    var lowerDesc = descTrim.toLowerCase();
+    document.querySelectorAll('#sv-checklist-container input[type="checkbox"]').forEach(function(ch) {
+      if (lowerDesc.includes(ch.value.toLowerCase())) {
+        ch.checked = true;
+      }
+    });
   }
 
   window.abrirModalServicio = function() {
     document.getElementById('modal-servicio-titulo').textContent = 'Registrar Mantenimiento / Servicio';
     document.getElementById('sv-id').value = '';
+    document.getElementById('sv-equipo-id').value = '';
+    document.getElementById('sv-serie-equipo').value = '';
+    poblarSelectorEquipos('', '');
     document.getElementById('sv-aula').value = '';
     document.getElementById('sv-tipo-opcion').selectedIndex = 0;
+    limpiarChecklistServicio();
     document.getElementById('sv-desc').value = '';
+    document.getElementById('sv-amperaje').value = '';
+    document.getElementById('sv-presion').value = '';
+    document.getElementById('sv-observaciones').value = '';
     document.getElementById('sv-fecha').value = obtenerFechaHoyISO();
     calcularProximoServicio();
     document.getElementById('modal-servicio').style.display = 'flex';
@@ -1062,9 +1245,15 @@
     if (!sv) return;
     document.getElementById('modal-servicio-titulo').textContent = 'Editar Servicio';
     document.getElementById('sv-id').value = sv.id;
+    document.getElementById('sv-equipo-id').value = sv.equipoId || '';
+    document.getElementById('sv-serie-equipo').value = sv.serieEquipo || '';
+    poblarSelectorEquipos(sv.equipoId || '', sv.aula || '');
     document.getElementById('sv-aula').value = sv.aula || '';
     document.getElementById('sv-desc').value = sv.descripcion || '';
     sincronizarSelectorTipoServicio(sv.descripcion || '');
+    document.getElementById('sv-amperaje').value = sv.amperaje || '';
+    document.getElementById('sv-presion').value = sv.presion || '';
+    document.getElementById('sv-observaciones').value = sv.observaciones || '';
     document.getElementById('sv-fecha').value = sv.fecha || '';
     calcularProximoServicio();
     document.getElementById('modal-servicio').style.display = 'flex';
@@ -1105,40 +1294,63 @@
     }
   };
 
+  async function sincronizarUltimoServicioEnEquipo(equipoId, aula, fechaServicio) {
+    if (!fechaServicio) return;
+    try {
+      if (equipoId) {
+        await db.collection('equipos').doc(equipoId).update({ ultimoServicio: fechaServicio });
+        return;
+      }
+      var eqCoincidente = listaEquiposGlobal.find(function(eq) {
+        return (eq.aula || '').trim().toLowerCase() === (aula || '').trim().toLowerCase();
+      });
+      if (eqCoincidente) {
+        await db.collection('equipos').doc(eqCoincidente.id).update({ ultimoServicio: fechaServicio });
+      }
+    } catch (e) {}
+  }
+
   window.guardarServicio = async function(e) {
     e.preventDefault();
     var id = document.getElementById('sv-id').value;
+    var equipoId = document.getElementById('sv-equipo-id').value;
+    var serieEquipo = document.getElementById('sv-serie-equipo').value;
     var aula = document.getElementById('sv-aula').value;
     var descripcion = document.getElementById('sv-desc').value;
+    var amperaje = document.getElementById('sv-amperaje').value;
+    var presion = document.getElementById('sv-presion').value;
+    var observaciones = document.getElementById('sv-observaciones').value;
     var fecha = document.getElementById('sv-fecha').value;
     var proximoServicio = calcularFechaMasTresMeses(fecha);
     document.getElementById('sv-proximo').value = proximoServicio;
     var estadoActual = evaluarEstadoServicio({ fecha: fecha });
 
+    var datosServicio = {
+      equipoId,
+      serieEquipo,
+      aula,
+      descripcion,
+      amperaje,
+      presion,
+      observaciones,
+      fecha,
+      proximoServicio,
+      estadoServicio: estadoActual.texto
+    };
+
     try {
       if (id) {
-        await db.collection('servicios').doc(id).update({
-          aula,
-          descripcion,
-          fecha,
-          proximoServicio,
-          estadoServicio: estadoActual.texto,
-          fechaActualizacion: new Date().toISOString()
-        });
+        datosServicio.fechaActualizacion = new Date().toISOString();
+        await db.collection('servicios').doc(id).update(datosServicio);
       } else {
-        await db.collection('servicios').add({
-          aula,
-          descripcion,
-          fecha,
-          proximoServicio,
-          estadoServicio: estadoActual.texto,
-          registradoPor: auth.currentUser.email,
-          fechaCreacion: new Date().toISOString()
-        });
+        datosServicio.registradoPor = auth.currentUser.email;
+        datosServicio.fechaCreacion = new Date().toISOString();
+        await db.collection('servicios').add(datosServicio);
       }
+      await sincronizarUltimoServicioEnEquipo(equipoId, aula, fecha);
       cerrarModales();
       await cargarDatos();
-      mostrarAviso('Datos Guardados', 'El servicio y su próximo ciclo a 3 meses se guardaron.', false);
+      mostrarAviso('Datos Guardados', 'El servicio, su próximo ciclo a 3 meses y el equipo vinculado se guardaron.', false);
     } catch (err) {
       mostrarAviso('Error al Guardar', 'No se pudo guardar el servicio: ' + err.message, true);
     }
