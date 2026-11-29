@@ -27,7 +27,7 @@
       padding: 16px; 
       box-sizing: border-box;
     }
-    .container { max-width: 800px; margin: 0 auto; padding-bottom: 40px; }
+    .container { max-width: 860px; margin: 0 auto; padding-bottom: 40px; }
     
     .header-card {
       background: var(--surface);
@@ -71,36 +71,95 @@
       backdrop-filter: blur(10px);
       box-shadow: 0 4px 16px rgba(0,0,0,0.2);
     }
-    .card h2 { font-family: 'Barlow Condensed', sans-serif; font-size: 20px; color: #fff; margin-top: 0; margin-bottom: 16px; text-transform: uppercase; border-bottom: 1px solid var(--line); padding-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+    .card h2 { font-family: 'Barlow Condensed', sans-serif; font-size: 20px; color: #fff; margin-top: 0; margin-bottom: 16px; text-transform: uppercase; border-bottom: 1px solid var(--line); padding-bottom: 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
 
     .form-group { margin-bottom: 14px; }
+    .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 600px) { .form-row-2 { grid-template-columns: 1fr; } }
+
     label { display: block; font-size: 11px; font-weight: 700; color: var(--ink-2); text-transform: uppercase; margin-bottom: 6px; letter-spacing: 0.5px; }
     input, select, textarea { 
       width: 100%; 
-      padding: 12px; 
+      padding: 11px 12px; 
       background: var(--surface-2); 
       border: 1px solid var(--line); 
       border-radius: 10px; 
       color: #fff; 
-      font-size: 14px; 
+      font-size: 13.5px; 
       box-sizing: border-box; 
       font-family: 'Plus Jakarta Sans', sans-serif;
     }
     input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
 
-    .concept-edit-row { display: grid; grid-template-columns: 55px 1fr 85px 40px; gap: 6px; margin-bottom: 10px; align-items: center; }
-    
+    .concept-card-editor {
+      background: rgba(30, 41, 59, 0.55);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .concept-top-grid {
+      display: grid;
+      grid-template-columns: 78px 145px 1fr 110px 38px;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    @media (max-width: 700px) {
+      .concept-top-grid { grid-template-columns: 1fr 1fr; }
+      .concept-top-desc { grid-column: 1 / -1; }
+    }
+    .concept-extra-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 6px;
+    }
+    @media (max-width: 600px) { .concept-extra-grid { grid-template-columns: 1fr; } }
+
     /* Estilos formales de Documento Carta con Logotipo corporativo */
     .preview-box { background: #fff; color: #000; border-radius: 12px; padding: 36px; margin-top: 20px; font-family: 'Plus Jakarta Sans', sans-serif; box-sizing: border-box; width: 100%; box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
     .preview-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #0284c7; padding-bottom: 16px; margin-bottom: 20px; gap: 20px; }
     .preview-logo-img { width: 65px; height: 65px; object-fit: contain; flex-shrink: 0; }
     .preview-title { font-family: 'Barlow Condensed', sans-serif; font-size: 24px; color: #0284c7; font-weight: 700; text-transform: uppercase; line-height: 1.1; }
     
-    .preview-table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 13px; }
-    .preview-table th, .preview-table td { padding: 10px; border-bottom: 1px solid #cbd5e1; text-align: left; color: #000; }
+    .preview-table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 12.5px; }
+    .preview-table th, .preview-table td { padding: 9px 10px; border-bottom: 1px solid #cbd5e1; text-align: left; color: #000; vertical-align: top; }
     .preview-table th { background: #f1f5f9; color: #0f172a; font-weight: 700; text-transform: uppercase; font-size: 11px; border-top: 1px solid #cbd5e1; }
-    
-    .preview-totals { margin-top: 24px; text-align: right; font-size: 14px; line-height: 1.6; }
+
+    .director-breakdown {
+      margin-top: 18px;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-size: 12px;
+      color: #0f172a;
+      line-height: 1.55;
+    }
+    .director-breakdown h3 {
+      margin: 0 0 8px;
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 16px;
+      text-transform: uppercase;
+      color: #0369a1;
+      border-bottom: 1px solid #cbd5e1;
+      padding-bottom: 4px;
+    }
+    .breakdown-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+      margin-top: 6px;
+    }
+    .breakdown-box {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px 10px;
+    }
+
+    .preview-totals { margin-top: 20px; text-align: right; font-size: 14px; line-height: 1.6; }
 
     @media print {
       body { background: #fff; color: #000; padding: 0; }
@@ -108,6 +167,7 @@
       .container { max-width: 100% !important; padding: 0 !important; margin: 0 !important; }
       .card#preview-card { background: #fff !important; border: none !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; }
       .preview-box { background: #fff !important; color: #000 !important; padding: 0 !important; margin: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+      .breakdown-box, .director-breakdown { break-inside: avoid; }
     }
   </style>
 </head>
@@ -117,7 +177,7 @@
   
   <div class="header-card">
     <div class="header-title">Clima Hogar Multi Servicios</div>
-    <div class="header-subtitle">Módulo de Facturación y Comprobantes</div>
+    <div class="header-subtitle">Módulo de Facturación y Comprobantes · CETis 116</div>
 
     <div class="actions-grid">
       <button class="btn btn-secondary" onclick="window.location.href='index.html'">Volver al Sistema</button>
@@ -126,54 +186,68 @@
   </div>
 
   <div class="card">
-    <h2>1. Datos de la Factura</h2>
+    <h2>1. Datos de la Factura y Responsables</h2>
     
-    <div class="form-group">
-      <label>Folio</label>
-      <input type="text" id="fac-folio" value="CH-2026-089" oninput="actualizarPreview()">
+    <div class="form-row-2">
+      <div class="form-group">
+        <label>Folio</label>
+        <input type="text" id="fac-folio" value="CH-2026-089" oninput="actualizarPreview()">
+      </div>
+      <div class="form-group">
+        <label>Fecha</label>
+        <input type="text" id="fac-fecha" value="10/11/2026" oninput="actualizarPreview()">
+      </div>
     </div>
 
-    <div class="form-group">
-      <label>Fecha</label>
-      <input type="text" id="fac-fecha" value="10/11/2026" oninput="actualizarPreview()">
+    <div class="form-row-2">
+      <div class="form-group">
+        <label>Cliente / Institución</label>
+        <input type="text" id="fac-cliente" value="CETis 116 Antonia Nava de Catalán" oninput="actualizarPreview()">
+      </div>
+      <div class="form-group">
+        <label>Ubicación / Ciudad</label>
+        <input type="text" id="fac-ubicacion" value="Acapulco, Guerrero" oninput="actualizarPreview()">
+      </div>
     </div>
 
-    <div class="form-group">
-      <label>Cliente</label>
-      <input type="text" id="fac-cliente" value="CETis 116 Antonia Nava de Catalán" oninput="actualizarPreview()">
+    <div class="form-row-2">
+      <div class="form-group">
+        <label>Responsable de Laboratorio(s)</label>
+        <input type="text" id="fac-resp-lab" placeholder="Nombre del responsable de laboratorio..." oninput="actualizarPreview()">
+      </div>
+      <div class="form-group">
+        <label>Responsable de Taller(es)</label>
+        <input type="text" id="fac-resp-taller" placeholder="Nombre del responsable de taller..." oninput="actualizarPreview()">
+      </div>
     </div>
 
-    <div class="form-group">
-      <label>Ubicación / Ciudad</label>
-      <input type="text" id="fac-ubicacion" value="Acapulco, Guerrero" oninput="actualizarPreview()">
-    </div>
-
-    <div class="form-group">
-      <label>Método de Pago</label>
-      <select id="fac-metodo" onchange="actualizarPreview()">
-        <option value="Transferencia / Efectivo" selected>Transferencia / Efectivo</option>
-        <option value="Transferencia Bancaria">Transferencia Bancaria</option>
-        <option value="Efectivo">Efectivo</option>
-      </select>
-    </div>
-
-    <div class="form-group">
-      <label>Aplicar I.V.A. (16%)</label>
-      <select id="fac-iva" onchange="actualizarPreview()">
-        <option value="si" selected>Sí (16% IVA)</option>
-        <option value="no">No (Sin IVA)</option>
-      </select>
+    <div class="form-row-2">
+      <div class="form-group">
+        <label>Método de Pago</label>
+        <select id="fac-metodo" onchange="actualizarPreview()">
+          <option value="Transferencia / Efectivo" selected>Transferencia / Efectivo</option>
+          <option value="Transferencia Bancaria">Transferencia Bancaria</option>
+          <option value="Efectivo">Efectivo</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Aplicar I.V.A. (16%)</label>
+        <select id="fac-iva" onchange="actualizarPreview()">
+          <option value="si" selected>Sí (16% IVA)</option>
+          <option value="no">No (Sin IVA)</option>
+        </select>
+      </div>
     </div>
 
     <div class="form-group">
       <label>Resumen Técnico General</label>
-      <textarea id="fac-resumen" rows="3" oninput="actualizarPreview()">Reparación de tubería condensadora, instalación, limpieza profunda biblioteca y áreas administrativas, y carga de gas refrigerante.</textarea>
+      <textarea id="fac-resumen" rows="3" oninput="actualizarPreview()">Mantenimiento preventivo y correctivo en aulas, talleres y laboratorios, reparación de tubería condensadora, instalación y limpieza profunda.</textarea>
     </div>
   </div>
 
   <div class="card">
     <h2>
-      2. Conceptos y Costos
+      <span>2. Conceptos, Equipos por Espacio y Costos</span>
       <button type="button" class="btn btn-primary" style="padding: 6px 12px; font-size: 11px;" onclick="agregarConcepto()">+ Añadir</button>
     </h2>
     <div id="conceptos-editor"></div>
@@ -190,29 +264,75 @@
 
 <script>
   var conceptos = [
-    { cant: 1, desc: "Reparación de tubería condensadora", precio: 1500 },
-    { cant: 1, desc: "Instalación de aire acondicionado - Ubicación: Aula 19", precio: 2000 },
-    { cant: 4, desc: "Limpieza profunda de aires acondicionados - Ubicación: Biblioteca Escolar", precio: 6000 },
-    { cant: 3, desc: "Limpieza de aires acondicionados - Ubicación: Áreas de Planeación, Titulación y Financieros", precio: 4500 }
+    { cant: 1, tipoEspacio: "General", espacio: "Área Condensadora", desc: "Reparación de tubería condensadora", precio: 1500, responsable: "" },
+    { cant: 1, tipoEspacio: "Aula", espacio: "Aula 19", desc: "Instalación de aire acondicionado", precio: 2000, responsable: "" },
+    { cant: 4, tipoEspacio: "General", espacio: "Biblioteca Escolar", desc: "Limpieza profunda de aires acondicionados", precio: 6000, responsable: "" },
+    { cant: 3, tipoEspacio: "General", espacio: "Planeación, Titulación y Financieros", desc: "Limpieza de aires acondicionados", precio: 4500, responsable: "" }
   ];
+
+  // Si llega parámetro por URL desde index.html (?aula=...&fecha=...)
+  (function cargarParametrosUrl() {
+    var params = new URLSearchParams(window.location.search);
+    var aulaParam = params.get('aula');
+    var fechaParam = params.get('fecha');
+    if (fechaParam) {
+      var partes = fechaParam.split('-');
+      if (partes.length === 3) {
+        document.getElementById('fac-fecha').value = parseInt(partes[2], 10) + '/' + parseInt(partes[1], 10) + '/' + partes[0];
+      }
+    }
+    if (aulaParam) {
+      var tipoDetectado = 'General';
+      if (/aula/i.test(aulaParam)) tipoDetectado = 'Aula';
+      else if (/taller/i.test(aulaParam)) tipoDetectado = 'Taller';
+      else if (/laboratorio|lab/i.test(aulaParam)) tipoDetectado = 'Laboratorio';
+
+      conceptos.push({
+        cant: 1,
+        tipoEspacio: tipoDetectado,
+        espacio: aulaParam,
+        desc: "Mantenimiento preventivo de equipo de aire acondicionado",
+        precio: 0,
+        responsable: ""
+      });
+    }
+  })();
+
+  function esc(str) {
+    return str ? String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;') : '';
+  }
 
   function renderizarEditor() {
     var container = document.getElementById('conceptos-editor');
     var html = '';
     conceptos.forEach(function(item, index) {
-      html += '<div class="concept-edit-row">' +
-                '<input type="number" value="' + item.cant + '" onchange="actualizarItem(' + index + ', \'cant\', this.value)" placeholder="Cant">' +
-                '<input type="text" value="' + item.desc + '" onchange="actualizarItem(' + index + ', \'desc\', this.value)" placeholder="Descripción">' +
-                '<input type="number" value="' + item.precio + '" onchange="actualizarItem(' + index + ', \'precio\', this.value)" placeholder="Precio $">' +
-                '<button type="button" class="btn btn-danger" style="padding: 8px; height: 100%;" onclick="eliminarItem(' + index + ')">✕</button>' +
-              '</div>';
+      var esTallerOLab = item.tipoEspacio === 'Taller' || item.tipoEspacio === 'Laboratorio';
+      html +=
+        '<div class="concept-card-editor">' +
+          '<div class="concept-top-grid">' +
+            '<input type="number" min="1" value="' + esc(item.cant) + '" onchange="actualizarItem(' + index + ', \'cant\', this.value)" placeholder="Equipos" title="Cantidad de equipos/servicios">' +
+            '<select onchange="actualizarItem(' + index + ', \'tipoEspacio\', this.value)">' +
+              '<option value="Aula"' + (item.tipoEspacio === 'Aula' ? ' selected' : '') + '>Aula</option>' +
+              '<option value="Taller"' + (item.tipoEspacio === 'Taller' ? ' selected' : '') + '>Taller</option>' +
+              '<option value="Laboratorio"' + (item.tipoEspacio === 'Laboratorio' ? ' selected' : '') + '>Laboratorio</option>' +
+              '<option value="General"' + (item.tipoEspacio === 'General' ? ' selected' : '') + '>Área / General</option>' +
+            '</select>' +
+            '<input type="text" class="concept-top-desc" value="' + esc(item.desc) + '" onchange="actualizarItem(' + index + ', \'desc\', this.value)" placeholder="Descripción del servicio">' +
+            '<input type="number" step="0.01" value="' + esc(item.precio) + '" onchange="actualizarItem(' + index + ', \'precio\', this.value)" placeholder="Monto $">' +
+            '<button type="button" class="btn btn-danger" style="padding: 8px; height: 100%;" onclick="eliminarItem(' + index + ')">✕</button>' +
+          '</div>' +
+          '<div class="concept-extra-grid">' +
+            '<input type="text" value="' + esc(item.espacio) + '" onchange="actualizarItem(' + index + ', \'espacio\', this.value)" placeholder="Ej. Aula 1, Taller de Mecánica, Lab. Cómputo 1">' +
+            '<input type="text" value="' + esc(item.responsable || '') + '" onchange="actualizarItem(' + index + ', \'responsable\', this.value)" placeholder="' + (esTallerOLab ? 'Responsable de ' + item.tipoEspacio.toLowerCase() + ' (obligatorio/recomendado)' : 'Responsable (opcional)') + '">' +
+          '</div>' +
+        '</div>';
     });
     container.innerHTML = html;
     actualizarPreview();
   }
 
   window.agregarConcepto = function() {
-    conceptos.push({ cant: 1, desc: "Nuevo concepto de servicio", precio: 1000 });
+    conceptos.push({ cant: 1, tipoEspacio: "Aula", espacio: "Aula 1", desc: "Limpieza y mantenimiento preventivo", precio: 1000, responsable: "" });
     renderizarEditor();
   };
 
@@ -227,6 +347,10 @@
     } else {
       conceptos[index][campo] = valor;
     }
+    if (campo === 'tipoEspacio') {
+      renderizarEditor();
+      return;
+    }
     actualizarPreview();
   };
 
@@ -235,25 +359,98 @@
     var fecha = document.getElementById('fac-fecha').value;
     var cliente = document.getElementById('fac-cliente').value;
     var ubicacion = document.getElementById('fac-ubicacion').value;
+    var respLabGeneral = document.getElementById('fac-resp-lab').value.trim();
+    var respTallerGeneral = document.getElementById('fac-resp-taller').value.trim();
     var metodo = document.getElementById('fac-metodo').value;
     var aplicaIva = document.getElementById('fac-iva').value === 'si';
     var resumen = document.getElementById('fac-resumen').value;
 
     var subtotal = 0;
     var filasHtml = '';
+
+    var aulasLista = [];
+    var talleresLista = [];
+    var laboratoriosLista = [];
+    var generalLista = [];
+
+    var totalEquiposAulas = 0, montoAulas = 0;
+    var totalEquiposTalleres = 0, montoTalleres = 0;
+    var totalEquiposLabs = 0, montoLabs = 0;
+
     conceptos.forEach(function(c) {
-      var totalFila = c.cant * c.precio;
+      var cantNum = parseFloat(c.cant) || 0;
+      var precioNum = parseFloat(c.precio) || 0;
+      var totalFila = cantNum * precioNum;
       subtotal += totalFila;
+
+      var espacioTxt = (c.espacio || '').trim();
+      var tipoTxt = c.tipoEspacio || 'General';
+      var respTxt = (c.responsable || '').trim();
+
+      var detalleDesc = esc(c.desc);
+      if (espacioTxt) {
+        detalleDesc += '<br><span style="font-size:11px; color:#334155;"><b>Espacio (' + esc(tipoTxt) + '):</b> ' + esc(espacioTxt) + '</span>';
+      }
+      if (respTxt) {
+        detalleDesc += '<br><span style="font-size:11px; color:#0369a1;"><b>Responsable:</b> ' + esc(respTxt) + '</span>';
+      }
+
       filasHtml += '<tr>' +
-                     '<td style="width: 10%; text-align: center;"><b>' + c.cant + '</b></td>' +
-                     '<td style="width: 50%;">' + c.desc + '</td>' +
-                     '<td style="width: 20%;">$' + c.precio.toLocaleString('es-MX', {minimumFractionDigits: 2}) + '</td>' +
+                     '<td style="width: 10%; text-align: center;"><b>' + cantNum + '</b></td>' +
+                     '<td style="width: 50%;">' + detalleDesc + '</td>' +
+                     '<td style="width: 20%;">$' + precioNum.toLocaleString('es-MX', {minimumFractionDigits: 2}) + '</td>' +
                      '<td style="width: 20%;"><b>$' + totalFila.toLocaleString('es-MX', {minimumFractionDigits: 2}) + '</b></td>' +
                    '</tr>';
+
+      var resumenItem = (espacioTxt || 'Sin especificar') + ' (' + cantNum + ' eq. · $' + totalFila.toLocaleString('es-MX', {minimumFractionDigits: 2}) + (respTxt ? ' · Resp: ' + respTxt : '') + ')';
+
+      if (tipoTxt === 'Aula') {
+        aulasLista.push(resumenItem);
+        totalEquiposAulas += cantNum;
+        montoAulas += totalFila;
+      } else if (tipoTxt === 'Taller') {
+        talleresLista.push(resumenItem);
+        totalEquiposTalleres += cantNum;
+        montoTalleres += totalFila;
+      } else if (tipoTxt === 'Laboratorio') {
+        laboratoriosLista.push(resumenItem);
+        totalEquiposLabs += cantNum;
+        montoLabs += totalFila;
+      } else {
+        generalLista.push(resumenItem);
+      }
     });
 
     var iva = aplicaIva ? subtotal * 0.16 : 0;
     var totalGeneral = subtotal + iva;
+
+    var responsablesHtml = '';
+    if (respLabGeneral || respTallerGeneral) {
+      responsablesHtml = '<div style="font-size:12.5px; margin-bottom:14px; color:#0f172a;">' +
+        (respLabGeneral ? '<b>Responsable de Laboratorio(s):</b> ' + esc(respLabGeneral) + '<br>' : '') +
+        (respTallerGeneral ? '<b>Responsable de Taller(es):</b> ' + esc(respTallerGeneral) : '') +
+      '</div>';
+    }
+
+    var desgloseDirectorHtml =
+      '<div class="director-breakdown">' +
+        '<h3>Desglose para Dirección (Aulas, Talleres y Laboratorios)</h3>' +
+        '<div class="breakdown-grid">' +
+          '<div class="breakdown-box">' +
+            '<b>Aulas atendidas:</b> ' + totalEquiposAulas + ' equipo(s) · <b>$' + montoAulas.toLocaleString('es-MX', {minimumFractionDigits: 2}) + '</b><br>' +
+            '<span style="color:#475569;">' + (aulasLista.length ? aulasLista.map(esc).join('<br>• ') : 'Ninguna registrada') + '</span>' +
+          '</div>' +
+          '<div class="breakdown-box">' +
+            '<b>Talleres atendidos:</b> ' + totalEquiposTalleres + ' equipo(s) · <b>$' + montoTalleres.toLocaleString('es-MX', {minimumFractionDigits: 2}) + '</b><br>' +
+            '<span style="color:#475569;">' + (talleresLista.length ? '• ' + talleresLista.map(esc).join('<br>• ') : 'Ninguno registrado') + '</span>' +
+          '</div>' +
+          '<div class="breakdown-box">' +
+            '<b>Laboratorios atendidos:</b> ' + totalEquiposLabs + ' equipo(s) · <b>$' + montoLabs.toLocaleString('es-MX', {minimumFractionDigits: 2}) + '</b><br>' +
+            '<span style="color:#475569;">' + (laboratoriosLista.length ? '• ' + laboratoriosLista.map(esc).join('<br>• ') : 'Ninguno registrado') + '</span>' +
+          '</div>' +
+        '</div>' +
+        (generalLista.length ? '<div style="margin-top:8px; font-size:11.5px; color:#334155;"><b>Otras áreas / servicios:</b> ' + generalLista.map(esc).join(' · ') + '</div>' : '') +
+      '</div>';
 
     var previewHtml = 
       '<div class="preview-header">' +
@@ -265,29 +462,31 @@
           '</div>' +
         '</div>' +
         '<div style="text-align:right; font-size:12px; line-height:1.4;">' +
-          '<b>Folio:</b> ' + folio + '<br>' +
-          '<b>Fecha:</b> ' + fecha +
+          '<b>Folio:</b> ' + esc(folio) + '<br>' +
+          '<b>Fecha:</b> ' + esc(fecha) +
         '</div>' +
       '</div>' +
-      '<div style="font-size:13px; margin-bottom:16px; line-height:1.5; color:#0f172a;">' +
-        '<b>Cliente:</b> ' + cliente + '<br>' +
-        '<b>Ubicación:</b> ' + ubicacion + '<br>' +
-        '<b>Método de Pago:</b> ' + metodo +
+      '<div style="font-size:13px; margin-bottom:12px; line-height:1.5; color:#0f172a;">' +
+        '<b>Cliente:</b> ' + esc(cliente) + '<br>' +
+        '<b>Ubicación:</b> ' + esc(ubicacion) + '<br>' +
+        '<b>Método de Pago:</b> ' + esc(metodo) +
       '</div>' +
+      responsablesHtml +
       '<div style="font-size:12px; margin-bottom:16px; background:#f8fafc; padding:12px; border-radius:6px; border-left:4px solid #0284c7; color:#334155; line-height:1.4;">' +
-        '<b>Resumen Técnico General:</b> ' + resumen +
+        '<b>Resumen Técnico General:</b> ' + esc(resumen) +
       '</div>' +
       '<table class="preview-table">' +
         '<thead>' +
           '<tr>' +
-            '<th style="width: 10%; text-align: center;">Cant</th>' +
-            '<th style="width: 50%;">Descripción</th>' +
-            '<th style="width: 20%;">P. Unit</th>' +
+            '<th style="width: 10%; text-align: center;">Equipos</th>' +
+            '<th style="width: 50%;">Descripción / Espacio / Responsable</th>' +
+            '<th style="width: 20%;">Monto / P. Unit</th>' +
             '<th style="width: 20%;">Importe</th>' +
           '</tr>' +
         '</thead>' +
         '<tbody>' + filasHtml + '</tbody>' +
       '</table>' +
+      desgloseDirectorHtml +
       '<div class="preview-totals">' +
         'Subtotal: $' + subtotal.toLocaleString('es-MX', {minimumFractionDigits: 2}) + '<br>' +
         (aplicaIva ? 'I.V.A. (16%): $' + iva.toLocaleString('es-MX', {minimumFractionDigits: 2}) + '<br>' : '') +
