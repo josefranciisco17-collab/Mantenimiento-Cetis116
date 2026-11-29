@@ -146,6 +146,31 @@
     .card-actions { display: flex; gap: 8px; border-top: 1px solid var(--line); padding-top: 12px; justify-content: flex-end; flex-wrap: wrap; }
     .empty-state { text-align: center; padding: 40px; color: var(--ink-2); font-style: italic; }
 
+    /* Ficha Técnica */
+    .ocr-box {
+      background: rgba(2, 132, 199, 0.12);
+      border: 1px dashed rgba(56, 189, 248, 0.45);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 16px;
+    }
+    .ocr-status { font-size: 12px; color: var(--accent); margin-top: 8px; font-weight: 600; }
+    .ocr-raw {
+      margin-top: 8px;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px;
+      font-size: 11px;
+      color: var(--ink-2);
+      max-height: 90px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      display: none;
+    }
+    .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 480px) { .form-row-2 { grid-template-columns: 1fr; } }
+
     /* Modales */
     .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); display: none; justify-content: center; align-items: center; z-index: 1000; padding: 16px; box-sizing: border-box; }
     .modal-card { background: #0f172a; border: 1px solid var(--line); border-radius: 16px; padding: 24px; width: 100%; max-width: 500px; max-height: 90vh; overflow-y: auto; }
@@ -171,7 +196,7 @@
 
   <div class="search-box">
     <span>🔍</span>
-    <input type="text" id="input-buscar" placeholder="Buscar por equipo, aula, marca o serie..." oninput="renderizarDatos()">
+    <input type="text" id="input-buscar" placeholder="Buscar por equipo, aula, marca, modelo o serie..." oninput="renderizarDatos()">
   </div>
 
   <div class="main-tabs">
@@ -201,16 +226,28 @@
 <div class="modal-overlay" id="modal-equipo">
   <div class="modal-card">
     <h2 id="modal-equipo-titulo">Registrar Nuevo Equipo</h2>
+
+    <!-- Lector de Ficha Técnica por Foto -->
+    <div class="ocr-box">
+      <div class="form-group" style="margin-bottom: 0;">
+        <label style="color: var(--accent);">📷 Escanear Ficha Técnica / Placa (Foto)</label>
+        <input type="file" id="input-ficha-foto" accept="image/*" capture="environment" onchange="procesarFichaTecnica(event)" style="padding: 8px; font-size: 12px;">
+      </div>
+      <div class="ocr-status" id="ocr-status">Toma una foto nítida de la ficha técnica para transcribir los datos.</div>
+      <div class="ocr-raw" id="ocr-raw-text"></div>
+    </div>
+
     <form id="form-nuevo-equipo" onsubmit="guardarEquipo(event)">
       <input type="hidden" id="eq-id">
       <div class="form-group">
         <label>Aula o Zona</label>
-        <input type="text" id="eq-aula" required placeholder="Ej. Laboratorio de Cómputo 1">
+        <input type="text" id="eq-aula" required placeholder="Ej. Aula 1, Aula 2 o Laboratorio de Cómputo 1">
       </div>
       <div class="form-group">
         <label>Marca del Equipo</label>
         <select id="eq-marca" required>
           <option value="Carrier">Carrier</option>
+          <option value="Freyveer">Freyveer</option>
           <option value="Mabe">Mabe</option>
           <option value="Mirage">Mirage</option>
           <option value="LG">LG</option>
@@ -241,6 +278,50 @@
         <label>Número de Serie / Placa</label>
         <input type="text" id="eq-serie" placeholder="Ej. 449801416211200838">
       </div>
+
+      <!-- Datos adicionales de ficha técnica -->
+      <div class="form-row-2">
+        <div class="form-group">
+          <label>Modelo (Ficha Técnica)</label>
+          <input type="text" id="eq-modelo" placeholder="Ej. INV18H-220V">
+        </div>
+        <div class="form-group">
+          <label>Refrigerante</label>
+          <select id="eq-refrigerante">
+            <option value="">No especificado</option>
+            <option value="R-410A">R-410A</option>
+            <option value="R-32">R-32</option>
+            <option value="R-22">R-22</option>
+            <option value="R-407C">R-407C</option>
+            <option value="Otro">Otro</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row-2">
+        <div class="form-group">
+          <label>Voltaje / Alimentación</label>
+          <select id="eq-voltaje">
+            <option value="">No especificado</option>
+            <option value="110-127V / 1F">110-127V / 1F</option>
+            <option value="220V / 1F">220V / 1F</option>
+            <option value="220V / 3F">220V / 3F</option>
+            <option value="Otro">Otro</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Tipo de Equipo</label>
+          <select id="eq-tipo">
+            <option value="">No especificado</option>
+            <option value="Mini Split Inverter">Mini Split Inverter</option>
+            <option value="Mini Split Convencional">Mini Split Convencional</option>
+            <option value="Piso Techo">Piso Techo</option>
+            <option value="Cassette">Cassette</option>
+            <option value="Ventana">Ventana</option>
+            <option value="Central / Paquete">Central / Paquete</option>
+          </select>
+        </div>
+      </div>
+
       <div class="form-group">
         <label>Último Servicio Realizado</label>
         <input type="date" id="eq-ultimo-servicio">
@@ -261,7 +342,7 @@
       <input type="hidden" id="sv-id">
       <div class="form-group">
         <label>Aula o Equipo Atendido</label>
-        <input type="text" id="sv-aula" required placeholder="Ej. Aula 101">
+        <input type="text" id="sv-aula" required placeholder="Ej. Aula 1">
       </div>
       <div class="form-group">
         <label>Tipo de Servicio / Descripción</label>
@@ -287,10 +368,11 @@
   </div>
 </div>
 
-<!-- Firebase SDKs -->
+<!-- Firebase SDKs & OCR -->
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 
 <script>
   var firebaseConfig = {
@@ -308,11 +390,34 @@
   var db = firebase.firestore();
   var adminEmail = 'josefranciisco17@gmail.com';
 
+  // Opcional: configura tu endpoint backend seguro de IA aquí cuando lo tengas listo
+  var AI_FICHA_ENDPOINT = '';
+
   var tabActual = 'equipos';
   var filtroActual = 'todos';
   var listaEquiposGlobal = [];
   var listaServiciosGlobal = [];
   var permisosUsuario = { addService: true, editService: true, facturar: true, dictamen: true };
+
+  // Orden natural para Aulas: Aula 1, Aula 2, Aula 3 ... Aula 10
+  function compararAulasNatural(a, b) {
+    var txtA = (a.aula || '').trim();
+    var txtB = (b.aula || '').trim();
+
+    var matchA = txtA.match(/^aula\s*0*(\d+)(.*)$/i);
+    var matchB = txtB.match(/^aula\s*0*(\d+)(.*)$/i);
+
+    if (matchA && matchB) {
+      var numA = parseInt(matchA[1], 10);
+      var numB = parseInt(matchB[1], 10);
+      if (numA !== numB) return numA - numB;
+      return matchA[2].localeCompare(matchB[2], 'es', { numeric: true, sensitivity: 'base' });
+    }
+    if (matchA && !matchB) return -1;
+    if (!matchA && matchB) return 1;
+
+    return txtA.localeCompare(txtB, 'es', { numeric: true, sensitivity: 'base' });
+  }
 
   auth.onAuthStateChanged(async function(user) {
     if (!user) {
@@ -371,11 +476,13 @@
       var eqSnap = await db.collection('equipos').get();
       listaEquiposGlobal = [];
       eqSnap.forEach(doc => { listaEquiposGlobal.push({ id: doc.id, ...doc.data() }); });
+      listaEquiposGlobal.sort(compararAulasNatural);
       document.getElementById('count-equipos').textContent = listaEquiposGlobal.length;
 
       var svSnap = await db.collection('servicios').get();
       listaServiciosGlobal = [];
       svSnap.forEach(doc => { listaServiciosGlobal.push({ id: doc.id, ...doc.data() }); });
+      listaServiciosGlobal.sort(compararAulasNatural);
       document.getElementById('count-servicios').textContent = listaServiciosGlobal.length;
 
       renderizarDatos();
@@ -391,22 +498,33 @@
     var esAdmin = (emailActual === adminEmail);
 
     if (tabActual === 'equipos') {
-      var filtrados = listaEquiposGlobal.filter(eq => {
-        var texto = ((eq.aula || '') + ' ' + (eq.marca || '') + ' ' + (eq.serie || '') + ' ' + (eq.toneladas || '')).toLowerCase();
-        if (!texto.includes(busqueda)) return false;
+      var filtrados = listaEquiposGlobal
+        .filter(eq => {
+          var texto = (
+            (eq.aula || '') + ' ' +
+            (eq.marca || '') + ' ' +
+            (eq.modelo || '') + ' ' +
+            (eq.serie || '') + ' ' +
+            (eq.toneladas || '') + ' ' +
+            (eq.refrigerante || '') + ' ' +
+            (eq.voltaje || '') + ' ' +
+            (eq.tipo || '')
+          ).toLowerCase();
+          if (!texto.includes(busqueda)) return false;
 
-        if (filtroActual !== 'todos') {
-          if (!eq.ultimoServicio) return filtroActual === 'pendientes';
-          var fechaServ = new Date(eq.ultimoServicio);
-          var hoy = new Date();
-          var mesesDif = (hoy.getFullYear() - fechaServ.getFullYear()) * 12 + (hoy.getMonth() - fechaServ.getMonth());
-          
-          if (filtroActual === 'vencidos' && mesesDif < 2) return false;
-          if (filtroActual === 'proximos' && (mesesDif < 1 || mesesDif > 2)) return false;
-          if (filtroActual === 'pendientes' && mesesDif < 2) return false;
-        }
-        return true;
-      });
+          if (filtroActual !== 'todos') {
+            if (!eq.ultimoServicio) return filtroActual === 'pendientes';
+            var fechaServ = new Date(eq.ultimoServicio);
+            var hoy = new Date();
+            var mesesDif = (hoy.getFullYear() - fechaServ.getFullYear()) * 12 + (hoy.getMonth() - fechaServ.getMonth());
+            
+            if (filtroActual === 'vencidos' && mesesDif < 2) return false;
+            if (filtroActual === 'proximos' && (mesesDif < 1 || mesesDif > 2)) return false;
+            if (filtroActual === 'pendientes' && mesesDif < 2) return false;
+          }
+          return true;
+        })
+        .sort(compararAulasNatural);
 
       if (filtrados.length === 0) {
         container.innerHTML = '<div class="empty-state">No se encontraron equipos registrados.</div>';
@@ -424,6 +542,12 @@
           if (mD >= 2) esVencido = true;
         }
 
+        var fichaExtra = [];
+        if (eq.modelo) fichaExtra.push('<b>Modelo:</b> ' + esc(eq.modelo));
+        if (eq.tipo) fichaExtra.push('<b>Tipo:</b> ' + esc(eq.tipo));
+        if (eq.refrigerante) fichaExtra.push('<b>Refrigerante:</b> ' + esc(eq.refrigerante));
+        if (eq.voltaje) fichaExtra.push('<b>Voltaje:</b> ' + esc(eq.voltaje));
+
         html += '<div class="card-item">' +
                   '<div class="card-header">' +
                     '<div class="card-title">🏷️ ' + esc(eq.aula || 'Aula sin nombre') + '</div>' +
@@ -431,7 +555,8 @@
                   '</div>' +
                   '<div class="card-body">' +
                     '<b>Marca:</b> ' + esc(eq.marca || 'N/D') + ' · <b>Capacidad:</b> ' + esc(eq.toneladas || '1.5 Ton') + '<br>' +
-                    '<b>Serie:</b> ' + esc(eq.serie || 'N/D') + '<br>' +
+                    '<b>Serie:</b> ' + esc(eq.serie || 'N/D') +
+                    (fichaExtra.length ? '<br>' + fichaExtra.join(' · ') : '') + '<br>' +
                     '<b>Último Servicio:</b> ' + fechaServTxt +
                   '</div>';
         
@@ -445,10 +570,12 @@
       });
       container.innerHTML = html;
     } else {
-      var filtrados = listaServiciosGlobal.filter(sv => {
-        var texto = ((sv.descripcion || '') + ' ' + (sv.aula || '') + ' ' + (sv.registradoPor || '')).toLowerCase();
-        return texto.includes(busqueda);
-      });
+      var filtrados = listaServiciosGlobal
+        .filter(sv => {
+          var texto = ((sv.descripcion || '') + ' ' + (sv.aula || '') + ' ' + (sv.registradoPor || '')).toLowerCase();
+          return texto.includes(busqueda);
+        })
+        .sort(compararAulasNatural);
 
       if (filtrados.length === 0) {
         container.innerHTML = '<div class="empty-state">No hay servicios registrados en el historial.</div>';
@@ -485,6 +612,207 @@
     return str ? String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') : '';
   }
 
+  function archivoADataUrl(file) {
+    return new Promise(function(resolve, reject) {
+      var reader = new FileReader();
+      reader.onload = function() { resolve(reader.result); };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  // Gancho listo para backend de IA estructurada (sin exponer API keys en frontend)
+  async function analizarFichaConIA(imageDataUrl, textoOcr) {
+    if (!AI_FICHA_ENDPOINT) return null;
+    var resp = await fetch(AI_FICHA_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ image: imageDataUrl, ocrText: textoOcr })
+    });
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    return await resp.json();
+  }
+
+  function aplicarDatosEstructurados(datos) {
+    if (!datos || typeof datos !== 'object') return;
+    if (datos.marca) {
+      var selMarca = document.getElementById('eq-marca');
+      for (var j = 0; j < selMarca.options.length; j++) {
+        if (selMarca.options[j].value.toLowerCase() === String(datos.marca).toLowerCase()) {
+          selMarca.value = selMarca.options[j].value;
+          break;
+        }
+      }
+    }
+    if (datos.toneladas) {
+      var selTon = document.getElementById('eq-toneladas');
+      for (var t = 0; t < selTon.options.length; t++) {
+        if (selTon.options[t].value.toLowerCase() === String(datos.toneladas).toLowerCase()) {
+          selTon.value = selTon.options[t].value;
+          break;
+        }
+      }
+    }
+    if (datos.serie) document.getElementById('eq-serie').value = String(datos.serie).trim();
+    if (datos.modelo) document.getElementById('eq-modelo').value = String(datos.modelo).trim();
+    if (datos.refrigerante) document.getElementById('eq-refrigerante').value = String(datos.refrigerante).trim();
+    if (datos.voltaje) document.getElementById('eq-voltaje').value = String(datos.voltaje).trim();
+    if (datos.tipo) document.getElementById('eq-tipo').value = String(datos.tipo).trim();
+  }
+
+  // Transcripción de ficha técnica
+  window.procesarFichaTecnica = async function(event) {
+    var file = event.target.files && event.target.files[0];
+    var statusEl = document.getElementById('ocr-status');
+    var rawEl = document.getElementById('ocr-raw-text');
+    if (!file) return;
+
+    statusEl.textContent = '⏳ Leyendo ficha técnica...';
+    rawEl.style.display = 'none';
+    rawEl.textContent = '';
+
+    try {
+      var result = await Tesseract.recognize(file, 'eng+spa', {
+        logger: function(m) {
+          if (m.status === 'recognizing text' && typeof m.progress === 'number') {
+            statusEl.textContent = '⏳ Transcribiendo ficha: ' + Math.round(m.progress * 100) + '%';
+          }
+        }
+      });
+
+      var texto = (result && result.data && result.data.text) ? result.data.text : '';
+      rawEl.textContent = texto.trim();
+      rawEl.style.display = 'block';
+
+      if (!texto.trim()) {
+        statusEl.textContent = '⚠️ No se detectó texto claro. Intenta con mejor iluminación o enfoque.';
+        return;
+      }
+
+      aplicarDatosFichaTecnica(texto);
+
+      if (AI_FICHA_ENDPOINT) {
+        statusEl.textContent = '🤖 Refinando datos con IA...';
+        var imgBase64 = await archivoADataUrl(file);
+        var datosIA = await analizarFichaConIA(imgBase64, texto);
+        aplicarDatosEstructurados(datosIA);
+      }
+
+      statusEl.textContent = '✅ Datos transcritos. Revisa todos los campos antes de guardar.';
+    } catch (err) {
+      statusEl.textContent = '❌ Error al leer la ficha: ' + err.message;
+    }
+  };
+
+  function aplicarDatosFichaTecnica(texto) {
+    var upper = texto.toUpperCase();
+
+    // 1. Marca
+    var marcasConocidas = [
+      'FREYVEER', 'CARRIER', 'MABE', 'MIRAGE', 'LG', 'YORK', 'TRANE',
+      'MIDEA', 'DAIKIN', 'SAMSUNG', 'HISENSE', 'PANASONIC', 'PRIME', 'AUX', 'LENOX'
+    ];
+    var selectMarca = document.getElementById('eq-marca');
+    for (var i = 0; i < marcasConocidas.length; i++) {
+      var m = marcasConocidas[i];
+      if (new RegExp('\\b' + m + '\\b', 'i').test(upper)) {
+        for (var j = 0; j < selectMarca.options.length; j++) {
+          if (selectMarca.options[j].value.toUpperCase() === m) {
+            selectMarca.value = selectMarca.options[j].value;
+            break;
+          }
+        }
+        break;
+      }
+    }
+
+    // 2. Capacidad (BTU o Toneladas)
+    var selectTon = document.getElementById('eq-toneladas');
+    var btuMatch = upper.replace(/,/g, '').match(/\b(12000|18000|24000|36000|60000)\s*BTU\b/);
+    var tonMatch = upper.match(/\b(1\.5|1|2|3|5)\s*(TON|TR)\b/);
+
+    if (btuMatch) {
+      var btu = btuMatch[1];
+      if (btu === '12000') selectTon.value = '1 Ton (12,000 BTU)';
+      else if (btu === '18000') selectTon.value = '1.5 Ton (18,000 BTU)';
+      else if (btu === '24000') selectTon.value = '2 Ton (24,000 BTU)';
+      else if (btu === '36000') selectTon.value = '3 Ton (36,000 BTU)';
+      else if (btu === '60000') selectTon.value = '5 Ton (60,000 BTU)';
+    } else if (tonMatch) {
+      var ton = tonMatch[1];
+      if (ton === '1') selectTon.value = '1 Ton (12,000 BTU)';
+      else if (ton === '1.5') selectTon.value = '1.5 Ton (18,000 BTU)';
+      else if (ton === '2') selectTon.value = '2 Ton (24,000 BTU)';
+      else if (ton === '3') selectTon.value = '3 Ton (36,000 BTU)';
+      else if (ton === '5') selectTon.value = '5 Ton (60,000 BTU)';
+    }
+
+    // 3. Refrigerante
+    var refMatch = upper.match(/\b(R-?410A|R-?32|R-?22|R-?407C)\b/);
+    if (refMatch) {
+      var refNorm = refMatch[1].replace(/^R(\d)/, 'R-$1');
+      var selRef = document.getElementById('eq-refrigerante');
+      for (var r = 0; r < selRef.options.length; r++) {
+        if (selRef.options[r].value === refNorm) {
+          selRef.value = refNorm;
+          break;
+        }
+      }
+    }
+
+    // 4. Voltaje
+    var selVolt = document.getElementById('eq-voltaje');
+    if (/\b220\s*V\b/.test(upper) && /\b3\s*(PH|F|FASE)\b/.test(upper)) {
+      selVolt.value = '220V / 3F';
+    } else if (/\b220\s*V\b/.test(upper)) {
+      selVolt.value = '220V / 1F';
+    } else if (/\b(110|115|120|127)\s*V\b/.test(upper)) {
+      selVolt.value = '110-127V / 1F';
+    }
+
+    // 5. Tipo de equipo
+    var selTipo = document.getElementById('eq-tipo');
+    if (/\bINVERTER\b/.test(upper)) selTipo.value = 'Mini Split Inverter';
+    else if (/\bCASSETTE\b/.test(upper)) selTipo.value = 'Cassette';
+    else if (/\b(PISO\s*TECHO|FLOOR\s*CEILING)\b/.test(upper)) selTipo.value = 'Piso Techo';
+    else if (/\bVENTANA\b/.test(upper)) selTipo.value = 'Ventana';
+
+    // 6. Modelo y Serie por línea
+    var lineas = texto.split(/\r?\n/);
+    for (var k = 0; k < lineas.length; k++) {
+      var ln = lineas[k].trim();
+      if (!document.getElementById('eq-modelo').value && /\b(MODELO|MODEL)\b/i.test(ln)) {
+        var modCand = ln.replace(/.*?(MODELO|MODEL)\s*[:.#-]*\s*/i, '').trim().match(/[A-Z0-9-]{4,24}/i);
+        if (modCand) document.getElementById('eq-modelo').value = modCand[0].toUpperCase();
+      }
+    }
+
+    var serieDetectada = '';
+    for (var s = 0; s < lineas.length; s++) {
+      var lnS = lineas[s].trim();
+      if (/(SERIE|SERIAL|S\/N|SN)\b/i.test(lnS)) {
+        var candidato = lnS.replace(/.*?(SERIE|SERIAL|S\/N|SN)\s*[:.#-]*\s*/i, '').trim();
+        var tokenSerie = candidato.match(/[A-Z0-9-]{6,25}/i);
+        if (tokenSerie) {
+          serieDetectada = tokenSerie[0].toUpperCase();
+          break;
+        }
+      }
+    }
+    if (!serieDetectada) {
+      var tokens = upper.match(/\b[A-Z0-9]{8,22}\b/g) || [];
+      for (var t = 0; t < tokens.length; t++) {
+        if (/\d/.test(tokens[t]) && !/^(12000|18000|24000|36000|60000)BTU?$/i.test(tokens[t])) {
+          serieDetectada = tokens[t];
+          break;
+        }
+      }
+    }
+    if (serieDetectada) {
+      document.getElementById('eq-serie').value = serieDetectada;
+    }
+  }
+
   window.abrirModalEquipo = function() {
     document.getElementById('modal-equipo-titulo').textContent = 'Registrar Nuevo Equipo';
     document.getElementById('eq-id').value = '';
@@ -492,7 +820,15 @@
     document.getElementById('eq-marca').value = 'Carrier';
     document.getElementById('eq-toneladas').value = '1.5 Ton (18,000 BTU)';
     document.getElementById('eq-serie').value = '';
+    document.getElementById('eq-modelo').value = '';
+    document.getElementById('eq-refrigerante').value = '';
+    document.getElementById('eq-voltaje').value = '';
+    document.getElementById('eq-tipo').value = '';
     document.getElementById('eq-ultimo-servicio').value = '';
+    document.getElementById('input-ficha-foto').value = '';
+    document.getElementById('ocr-status').textContent = 'Toma una foto nítida de la ficha técnica para transcribir los datos.';
+    document.getElementById('ocr-raw-text').style.display = 'none';
+    document.getElementById('ocr-raw-text').textContent = '';
     document.getElementById('modal-equipo').style.display = 'flex';
   };
 
@@ -505,7 +841,14 @@
     document.getElementById('eq-marca').value = eq.marca || 'Carrier';
     document.getElementById('eq-toneladas').value = eq.toneladas || '1.5 Ton (18,000 BTU)';
     document.getElementById('eq-serie').value = eq.serie || '';
+    document.getElementById('eq-modelo').value = eq.modelo || '';
+    document.getElementById('eq-refrigerante').value = eq.refrigerante || '';
+    document.getElementById('eq-voltaje').value = eq.voltaje || '';
+    document.getElementById('eq-tipo').value = eq.tipo || '';
     document.getElementById('eq-ultimo-servicio').value = eq.ultimoServicio || '';
+    document.getElementById('input-ficha-foto').value = '';
+    document.getElementById('ocr-status').textContent = 'Opcional: toma foto de la ficha para actualizar datos.';
+    document.getElementById('ocr-raw-text').style.display = 'none';
     document.getElementById('modal-equipo').style.display = 'flex';
   };
 
@@ -524,7 +867,7 @@
     var fechaStr = document.getElementById('sv-fecha').value;
     if (!fechaStr) return;
     var f = new Date(fechaStr);
-    f.setMonth(f.getMonth() + 3); // Sumar 3 meses automáticos
+    f.setMonth(f.getMonth() + 3);
     document.getElementById('sv-proximo').value = f.toISOString().split('T')[0];
   };
 
@@ -552,14 +895,21 @@
     var marca = document.getElementById('eq-marca').value;
     var toneladas = document.getElementById('eq-toneladas').value;
     var serie = document.getElementById('eq-serie').value;
+    var modelo = document.getElementById('eq-modelo').value;
+    var refrigerante = document.getElementById('eq-refrigerante').value;
+    var voltaje = document.getElementById('eq-voltaje').value;
+    var tipo = document.getElementById('eq-tipo').value;
     var ultimoServicio = document.getElementById('eq-ultimo-servicio').value;
+
+    var payload = { aula, marca, toneladas, serie, modelo, refrigerante, voltaje, tipo, ultimoServicio };
 
     try {
       if (id) {
-        await db.collection('equipos').doc(id).update({ aula, marca, toneladas, serie, ultimoServicio });
+        await db.collection('equipos').doc(id).update(payload);
         alert('¡Equipo actualizado con éxito!');
       } else {
-        await db.collection('equipos').add({ aula, marca, toneladas, serie, ultimoServicio, fechaCreacion: new Date().toISOString() });
+        payload.fechaCreacion = new Date().toISOString();
+        await db.collection('equipos').add(payload);
         alert('¡Equipo registrado con éxito!');
       }
       cerrarModales();
