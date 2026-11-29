@@ -42,7 +42,7 @@
     .header-title { font-family: 'Barlow Condensed', sans-serif; font-size: 24px; margin: 0 0 4px; color: #fff; text-transform: uppercase; letter-spacing: 0.5px; }
     .header-subtitle { font-size: 12px; color: var(--accent); text-transform: uppercase; letter-spacing: 1px; font-weight: 700; margin-bottom: 16px; }
 
-    .actions-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: 10px; margin-bottom: 16px; }
+    .actions-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin-bottom: 16px; }
     .btn { 
       padding: 12px 14px; 
       border-radius: 12px; 
@@ -59,6 +59,7 @@
       text-decoration: none;
     }
     .btn-primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+    .btn-batch { background: rgba(56, 189, 248, 0.22); color: #e0f2fe; border-color: rgba(56, 189, 248, 0.5); }
     .btn-secondary { background: var(--surface-2); color: var(--ink); }
     .btn-excel { background: rgba(16, 185, 129, 0.2); color: #34d399; border-color: rgba(16, 185, 129, 0.45); }
     .btn-danger { background: rgba(239, 68, 68, 0.2); color: #f87171; border-color: rgba(239, 68, 68, 0.4); }
@@ -149,7 +150,7 @@
     .empty-state { text-align: center; padding: 40px; color: var(--ink-2); font-style: italic; }
 
     /* Ficha Técnica y Checklist Técnico */
-    .ocr-box, .checklist-box {
+    .ocr-box, .checklist-box, .batch-list-box {
       background: rgba(2, 132, 199, 0.12);
       border: 1px dashed rgba(56, 189, 248, 0.45);
       border-radius: 12px;
@@ -194,12 +195,74 @@
       margin: 0;
       accent-color: var(--accent);
     }
+
+    /* Selección en lote */
+    .batch-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .batch-counter {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+    .batch-equipos-scroll {
+      max-height: 220px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 8px;
+      padding-right: 2px;
+    }
+    .batch-eq-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 9px 11px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .batch-eq-row.selected {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: var(--accent);
+    }
+    .batch-eq-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .batch-eq-left input[type="checkbox"] {
+      width: auto;
+      margin: 0;
+      accent-color: var(--accent);
+      flex-shrink: 0;
+    }
+    .batch-eq-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: #fff;
+    }
+    .batch-eq-sub {
+      font-size: 11px;
+      color: var(--ink-2);
+    }
+
     .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     @media (max-width: 480px) { .form-row-2 { grid-template-columns: 1fr; } }
 
     /* Modales */
     .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); display: none; justify-content: center; align-items: center; z-index: 1000; padding: 16px; box-sizing: border-box; }
-    .modal-card { background: #0f172a; border: 1px solid var(--line); border-radius: 16px; padding: 24px; width: 100%; max-width: 500px; max-height: 90vh; overflow-y: auto; }
+    .modal-card { background: #0f172a; border: 1px solid var(--line); border-radius: 16px; padding: 24px; width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto; }
     .modal-card h2 { margin-top: 0; font-family: 'Barlow Condensed', sans-serif; font-size: 22px; color: #fff; text-transform: uppercase; }
     .form-group { margin-bottom: 14px; }
     .form-group label { display: block; font-size: 11px; font-weight: 700; color: var(--ink-2); text-transform: uppercase; margin-bottom: 4px; }
@@ -512,6 +575,91 @@
   </div>
 </div>
 
+<!-- MODAL DE REGISTRO EN LOTE (MÚLTIPLES EQUIPOS A LA VEZ) -->
+<div class="modal-overlay" id="modal-lote">
+  <div class="modal-card">
+    <h2>⚡ Registro Rápido en Lote</h2>
+    <form id="form-servicio-lote" onsubmit="guardarServicioLote(event)">
+      <div class="batch-list-box">
+        <div class="batch-toolbar">
+          <span class="batch-counter" id="lote-contador">0 equipos seleccionados</span>
+          <div style="display:flex; gap:6px;">
+            <button type="button" class="btn btn-info" style="padding:5px 9px; font-size:10px;" onclick="seleccionarEquiposVisiblesLote(true)">Marcar visibles</button>
+            <button type="button" class="btn btn-secondary" style="padding:5px 9px; font-size:10px;" onclick="seleccionarEquiposVisiblesLote(false)">Limpiar</button>
+          </div>
+        </div>
+        <input type="text" id="lote-filtro-eq" placeholder="Filtrar equipos por aula, marca o serie..." oninput="renderizarListaLoteEquipos()" style="padding:8px 10px; font-size:12.5px;">
+        <div class="batch-equipos-scroll" id="lote-equipos-lista"></div>
+      </div>
+
+      <div class="form-group">
+        <label>Tipo de Servicio (Opciones rápidas)</label>
+        <select id="lote-tipo-opcion" onchange="aplicarTipoServicioLote()">
+          <option value="">-- Seleccionar trabajo realizado --</option>
+          <option value="Limpieza de evaporador y condensadora">Limpieza de evaporador y condensadora</option>
+          <option value="Limpieza de evaporador completo y condensadora">Limpieza de evaporador completo y condensadora</option>
+          <option value="Lavado de filtros y serpentines">Lavado de filtros y serpentines</option>
+          <option value="Revisión y carga de refrigerante">Revisión y carga de refrigerante</option>
+          <option value="Limpieza de charola y drenaje">Limpieza de charola y drenaje</option>
+          <option value="Revisión eléctrica y capacitores">Revisión eléctrica y capacitores</option>
+          <option value="Mantenimiento preventivo general">Mantenimiento preventivo general</option>
+          <option value="Mantenimiento correctivo y reparación">Mantenimiento correctivo y reparación</option>
+        </select>
+      </div>
+
+      <div class="checklist-box">
+        <label style="color: var(--accent);">✅ Checklist Técnico para el Lote</label>
+        <div class="checklist-grid" id="lote-checklist-container">
+          <label class="check-item"><input type="checkbox" value="Limpieza de evaporador" onchange="actualizarDesdeChecklistLote()"> Limpieza de evaporador</label>
+          <label class="check-item"><input type="checkbox" value="Limpieza de condensadora" onchange="actualizarDesdeChecklistLote()"> Limpieza de condensadora</label>
+          <label class="check-item"><input type="checkbox" value="Lavado de filtros" onchange="actualizarDesdeChecklistLote()"> Lavado de filtros</label>
+          <label class="check-item"><input type="checkbox" value="Limpieza de charola y drenaje" onchange="actualizarDesdeChecklistLote()"> Charola y drenaje</label>
+          <label class="check-item"><input type="checkbox" value="Revisión de presiones/refrigerante" onchange="actualizarDesdeChecklistLote()"> Presiones / refrigerante</label>
+          <label class="check-item"><input type="checkbox" value="Medición de amperaje y voltaje" onchange="actualizarDesdeChecklistLote()"> Amperaje y voltaje</label>
+          <label class="check-item"><input type="checkbox" value="Apriete de conexiones eléctricas" onchange="actualizarDesdeChecklistLote()"> Conexiones eléctricas</label>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Descripción del Servicio Aplicado</label>
+        <textarea id="lote-desc" rows="2" required placeholder="Selecciona una opción, marca el checklist o escribe el detalle..."></textarea>
+      </div>
+
+      <div class="form-row-2">
+        <div class="form-group">
+          <label>Amperaje Medido (A)</label>
+          <input type="text" id="lote-amperaje" placeholder="Ej. 6.5 A">
+        </div>
+        <div class="form-group">
+          <label>Presión / Refrigerante</label>
+          <input type="text" id="lote-presion" placeholder="Ej. 120 PSI R-410A">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Observaciones Generales del Lote</label>
+        <input type="text" id="lote-observaciones" placeholder="Opcional...">
+      </div>
+
+      <div class="form-row-2">
+        <div class="form-group">
+          <label>Fecha de Realización</label>
+          <input type="date" id="lote-fecha" required onchange="calcularProximoServicioLote()">
+        </div>
+        <div class="form-group">
+          <label>Siguiente Servicio (+3m)</label>
+          <input type="date" id="lote-proximo" required readonly tabindex="-1">
+        </div>
+      </div>
+
+      <div class="modal-buttons">
+        <button type="submit" id="btn-guardar-lote" class="btn btn-primary" style="flex:1;">Guardar Lote</button>
+        <button type="button" class="btn btn-secondary" onclick="cerrarModales()" style="flex:1;">Cancelar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <!-- PESTAÑA / VENTANA FLOTANTE "DATOS GUARDADOS" -->
 <div class="notice-overlay" id="notice-modal" onclick="cerrarAviso(event)">
   <div class="notice-card" id="notice-card" onclick="event.stopPropagation()">
@@ -553,6 +701,7 @@
   var filtroServiciosActual = 'todos';
   var listaEquiposGlobal = [];
   var listaServiciosGlobal = [];
+  var idsSeleccionadosLote = {};
   var permisosUsuario = { addService: true, editService: true, facturar: true, dictamen: true };
   var noticeTimer = null;
 
@@ -634,6 +783,7 @@
     if (email === adminEmail || permisosUsuario.addService) {
       html += '<button class="btn btn-primary" onclick="abrirModalEquipo()">+ Equipo</button>';
       html += '<button class="btn btn-secondary" onclick="abrirModalServicio()">+ Servicio</button>';
+      html += '<button class="btn btn-batch" onclick="abrirModalLote()">⚡ Lote</button>';
     }
     html += '<button class="btn btn-excel" onclick="exportarReporteExcel()">📊 Excel</button>';
     html += '<button class="btn btn-secondary" onclick="window.location.href=\'facturas.html\'">📄 Facturas</button>';
@@ -938,9 +1088,6 @@
         right: { style: 'thin', color: { argb: 'FFCBD5E1' } }
       };
 
-      // ============================================================
-      // HOJA 1: BITÁCORA DE SERVICIOS REALIZADOS (SUPERVISIÓN)
-      // ============================================================
       var wsSrv = workbook.addWorksheet('Bitácora de Servicios', {
         pageSetup: {
           paperSize: 9,
@@ -976,7 +1123,6 @@
       cMeta.alignment = { vertical: 'middle', horizontal: 'center' };
       wsSrv.getRow(3).height = 18;
 
-      // Clasificar servicios ordenados
       var serviciosOrdenados = listaServiciosGlobal.slice().sort(compararAulasNatural);
       var cntConcluidos = 0;
       var cntNoRealizados = 0;
@@ -989,7 +1135,6 @@
         if (est.proximoAVencer) cntProximos++;
       });
 
-      // Resumen Ejecutivo en Fila 5
       wsSrv.getRow(5).height = 22;
       var kpis = [
         { col: 'A', label: 'TOTAL SERVICIOS:', val: serviciosOrdenados.length, bg: 'FFF1F5F9', fg: 'FF0F172A' },
@@ -1012,7 +1157,6 @@
         wsSrv.getCell(ref).border = borderThin;
       });
 
-      // Encabezados de tabla (Fila 7)
       var headersSrv = [
         'No.',
         'Aula / Espacio',
@@ -1101,7 +1245,6 @@
         });
       });
 
-      // Fila total al final de Bitácora
       var totalRowSrv = wsSrv.addRow([
         '',
         'TOTAL DE REGISTROS: ' + serviciosOrdenados.length,
@@ -1117,7 +1260,6 @@
         cell.alignment = { vertical: 'middle' };
       });
 
-      // Firmas de supervisión al pie
       wsSrv.addRow([]);
       var rowFirma = wsSrv.addRow([
         '', 'Elaboró: Clima Hogar Multi Servicios (By JFAM Tecno-Energy)', '', '', '', '',
@@ -1131,9 +1273,6 @@
       var widthsSrv = [6, 22, 14, 13, 19, 18, 36, 11, 16, 26, 14, 18, 19, 24];
       widthsSrv.forEach(function(w, i) { wsSrv.getColumn(i + 1).width = w; });
 
-      // ============================================================
-      // HOJA 2: INVENTARIO GENERAL DE EQUIPOS
-      // ============================================================
       var wsEq = workbook.addWorksheet('Inventario de Equipos', {
         pageSetup: {
           paperSize: 9,
@@ -1238,7 +1377,6 @@
       var widthsEq = [6, 22, 14, 20, 20, 18, 22, 14, 15, 16, 20];
       widthsEq.forEach(function(w, i) { wsEq.getColumn(i + 1).width = w; });
 
-      // Descargar archivo
       var buffer = await workbook.xlsx.writeBuffer();
       var blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
       var url = URL.createObjectURL(blob);
@@ -1608,9 +1746,171 @@
     document.getElementById('modal-servicio').style.display = 'flex';
   };
 
+  // Funciones de Registro en Lote
+  window.abrirModalLote = function() {
+    if (listaEquiposGlobal.length === 0) {
+      mostrarAviso('Sin Equipos', 'Primero registra al menos un equipo para usar el registro en lote.', true);
+      return;
+    }
+    idsSeleccionadosLote = {};
+    document.getElementById('lote-filtro-eq').value = '';
+    document.getElementById('lote-tipo-opcion').selectedIndex = 0;
+    document.querySelectorAll('#lote-checklist-container input[type="checkbox"]').forEach(function(ch) {
+      ch.checked = false;
+    });
+    document.getElementById('lote-desc').value = '';
+    document.getElementById('lote-amperaje').value = '';
+    document.getElementById('lote-presion').value = '';
+    document.getElementById('lote-observaciones').value = '';
+    document.getElementById('lote-fecha').value = obtenerFechaHoyISO();
+    calcularProximoServicioLote();
+    renderizarListaLoteEquipos();
+    document.getElementById('modal-lote').style.display = 'flex';
+  };
+
+  function obtenerEquiposFiltradosLote() {
+    var q = (document.getElementById('lote-filtro-eq').value || '').trim().toLowerCase();
+    return listaEquiposGlobal.filter(function(eq) {
+      if (!q) return true;
+      var txt = ((eq.aula || '') + ' ' + (eq.marca || '') + ' ' + (eq.serie || '') + ' ' + (eq.toneladas || '')).toLowerCase();
+      return txt.includes(q);
+    });
+  }
+
+  function actualizarContadorLote() {
+    var total = Object.keys(idsSeleccionadosLote).filter(function(k) { return idsSeleccionadosLote[k]; }).length;
+    document.getElementById('lote-contador').textContent = total + (total === 1 ? ' equipo seleccionado' : ' equipos seleccionados');
+  }
+
+  window.renderizarListaLoteEquipos = function() {
+    var cont = document.getElementById('lote-equipos-lista');
+    var filtrados = obtenerEquiposFiltradosLote();
+    if (filtrados.length === 0) {
+      cont.innerHTML = '<div style="padding:14px; text-align:center; font-size:12px; color:var(--ink-2);">No hay equipos con ese filtro.</div>';
+      actualizarContadorLote();
+      return;
+    }
+    var html = '';
+    filtrados.forEach(function(eq) {
+      var marcada = Boolean(idsSeleccionadosLote[eq.id]);
+      html +=
+        '<label class="batch-eq-row ' + (marcada ? 'selected' : '') + '">' +
+          '<div class="batch-eq-left">' +
+            '<input type="checkbox" ' + (marcada ? 'checked' : '') + ' onchange="alternarEquipoLote(\'' + eq.id + '\', this.checked)">' +
+            '<div>' +
+              '<div class="batch-eq-name">' + esc(eq.aula || 'Sin nombre') + '</div>' +
+              '<div class="batch-eq-sub">' + esc(eq.marca || 'N/D') + ' · ' + esc(eq.toneladas || '') + (eq.serie ? ' · Serie: ' + esc(eq.serie) : '') + '</div>' +
+            '</div>' +
+          '</div>' +
+        '</label>';
+    });
+    cont.innerHTML = html;
+    actualizarContadorLote();
+  };
+
+  window.alternarEquipoLote = function(id, estado) {
+    if (estado) idsSeleccionadosLote[id] = true;
+    else delete idsSeleccionadosLote[id];
+    renderizarListaLoteEquipos();
+  };
+
+  window.seleccionarEquiposVisiblesLote = function(marcar) {
+    var filtrados = obtenerEquiposFiltradosLote();
+    filtrados.forEach(function(eq) {
+      if (marcar) idsSeleccionadosLote[eq.id] = true;
+      else delete idsSeleccionadosLote[eq.id];
+    });
+    renderizarListaLoteEquipos();
+  };
+
+  window.aplicarTipoServicioLote = function() {
+    var sel = document.getElementById('lote-tipo-opcion').value;
+    if (sel) document.getElementById('lote-desc').value = sel;
+  };
+
+  window.actualizarDesdeChecklistLote = function() {
+    var checks = document.querySelectorAll('#lote-checklist-container input[type="checkbox"]:checked');
+    var marcadas = [];
+    checks.forEach(function(ch) { marcadas.push(ch.value); });
+    if (marcadas.length > 0) {
+      document.getElementById('lote-desc').value = marcadas.join(', ');
+    }
+  };
+
+  window.calcularProximoServicioLote = function() {
+    var fechaStr = document.getElementById('lote-fecha').value;
+    document.getElementById('lote-proximo').value = fechaStr ? calcularFechaMasTresMeses(fechaStr) : '';
+  };
+
+  window.guardarServicioLote = async function(e) {
+    e.preventDefault();
+    var idsMarcados = Object.keys(idsSeleccionadosLote).filter(function(k) { return idsSeleccionadosLote[k]; });
+    if (idsMarcados.length === 0) {
+      mostrarAviso('Selecciona Equipos', 'Marca al menos un equipo para registrar el lote.', true);
+      return;
+    }
+
+    var descripcion = document.getElementById('lote-desc').value.trim();
+    var amperaje = document.getElementById('lote-amperaje').value.trim();
+    var presion = document.getElementById('lote-presion').value.trim();
+    var observaciones = document.getElementById('lote-observaciones').value.trim();
+    var fecha = document.getElementById('lote-fecha').value;
+    var proximoServicio = calcularFechaMasTresMeses(fecha);
+    var estadoActual = evaluarEstadoServicio({ fecha: fecha });
+    var autor = auth.currentUser ? auth.currentUser.email : 'N/D';
+    var ahoraISO = new Date().toISOString();
+
+    var btnGuardar = document.getElementById('btn-guardar-lote');
+    btnGuardar.disabled = true;
+    btnGuardar.textContent = 'Guardando ' + idsMarcados.length + '...';
+
+    try {
+      var batch = db.batch();
+      var registrados = 0;
+
+      idsMarcados.forEach(function(eqId) {
+        var eq = listaEquiposGlobal.find(function(item) { return item.id === eqId; });
+        if (!eq) return;
+
+        var nuevoSvRef = db.collection('servicios').doc();
+        batch.set(nuevoSvRef, {
+          equipoId: eq.id,
+          serieEquipo: eq.serie || '',
+          aula: eq.aula || 'Sin nombre',
+          descripcion: descripcion,
+          amperaje: amperaje,
+          presion: presion,
+          observaciones: observaciones,
+          fecha: fecha,
+          proximoServicio: proximoServicio,
+          estadoServicio: estadoActual.texto,
+          registradoPor: autor,
+          fechaCreacion: ahoraISO
+        });
+
+        if (fecha) {
+          var eqRef = db.collection('equipos').doc(eq.id);
+          batch.update(eqRef, { ultimoServicio: fecha });
+        }
+        registrados++;
+      });
+
+      await batch.commit();
+      cerrarModales();
+      await cargarDatos();
+      mostrarAviso('Datos Guardados', 'Se registraron ' + registrados + ' servicio(s) en lote y se actualizaron los equipos.', false);
+    } catch (err) {
+      mostrarAviso('Error en Lote', 'No se pudo completar el registro masivo: ' + err.message, true);
+    } finally {
+      btnGuardar.disabled = false;
+      btnGuardar.textContent = 'Guardar Lote';
+    }
+  };
+
   window.cerrarModales = function() {
     document.getElementById('modal-equipo').style.display = 'none';
     document.getElementById('modal-servicio').style.display = 'none';
+    document.getElementById('modal-lote').style.display = 'none';
   };
 
   window.guardarEquipo = async function(e) {
