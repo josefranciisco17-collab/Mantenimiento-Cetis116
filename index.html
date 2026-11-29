@@ -178,6 +178,7 @@
     .form-group { margin-bottom: 14px; }
     .form-group label { display: block; font-size: 11px; font-weight: 700; color: var(--ink-2); text-transform: uppercase; margin-bottom: 4px; }
     .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 10px; background: rgba(30, 41, 59, 0.6); border: 1px solid var(--line); border-radius: 8px; color: #fff; font-size: 14px; box-sizing: border-box; }
+    .form-group input[readonly] { opacity: 0.75; cursor: not-allowed; background: rgba(15, 23, 42, 0.7); }
     .modal-buttons { display: flex; gap: 10px; margin-top: 20px; }
   </style>
 </head>
@@ -345,8 +346,22 @@
         <input type="text" id="sv-aula" required placeholder="Ej. Aula 1">
       </div>
       <div class="form-group">
+        <label>Tipo de Servicio (Opciones rápidas)</label>
+        <select id="sv-tipo-opcion" onchange="aplicarTipoServicio()">
+          <option value="">-- Seleccionar trabajo realizado --</option>
+          <option value="Limpieza de evaporador y condensadora">Limpieza de evaporador y condensadora</option>
+          <option value="Limpieza de evaporador completo y condensadora">Limpieza de evaporador completo y condensadora</option>
+          <option value="Lavado de filtros y serpentines">Lavado de filtros y serpentines</option>
+          <option value="Revisión y carga de refrigerante">Revisión y carga de refrigerante</option>
+          <option value="Limpieza de charola y drenaje">Limpieza de charola y drenaje</option>
+          <option value="Revisión eléctrica y capacitores">Revisión eléctrica y capacitores</option>
+          <option value="Mantenimiento preventivo general">Mantenimiento preventivo general</option>
+          <option value="Mantenimiento correctivo y reparación">Mantenimiento correctivo y reparación</option>
+        </select>
+      </div>
+      <div class="form-group">
         <label>Tipo de Servicio / Descripción</label>
-        <textarea id="sv-desc" rows="3" required placeholder="Mantenimiento preventivo, lavado de filtros, carga de gas..."></textarea>
+        <textarea id="sv-desc" rows="3" required placeholder="Selecciona una opción arriba o escribe el detalle del servicio..."></textarea>
       </div>
       <div class="form-group">
         <label>Fecha en que se Realizó el Servicio</label>
@@ -354,11 +369,11 @@
       </div>
       <div class="form-group">
         <label>Ciclo de Mantenimiento</label>
-        <input type="text" value="Cada 3 meses (Obligatorio)" readonly style="opacity: 0.7;">
+        <input type="text" value="Cada 3 meses (Obligatorio)" readonly>
       </div>
       <div class="form-group">
-        <label>Fecha Estimada para el Siguiente Servicio</label>
-        <input type="date" id="sv-proximo" required>
+        <label>Fecha Estimada para el Siguiente Servicio (Automática +3 meses)</label>
+        <input type="date" id="sv-proximo" required readonly tabindex="-1">
       </div>
       <div class="modal-buttons">
         <button type="submit" class="btn btn-primary" style="flex:1;">Guardar Servicio</button>
@@ -584,6 +599,7 @@
 
       var html = '';
       filtrados.forEach(sv => {
+        var proxCalculado = calcularFechaMasTresMeses(sv.fecha) || sv.proximoServicio || '';
         html += '<div class="card-item">' +
                   '<div class="card-header">' +
                     '<div class="card-title">📋 ' + esc(sv.aula || 'Servicio Técnico') + '</div>' +
@@ -591,8 +607,8 @@
                   '</div>' +
                   '<div class="card-body">' +
                     '<b>Descripción:</b> ' + esc(sv.descripcion || 'Mantenimiento preventivo') + '<br>' +
-                    '<b>Fecha de Servicio:</b> ' + (sv.fecha ? new Date(sv.fecha).toLocaleDateString() : 'N/D') + '<br>' +
-                    '<b>Próximo Servicio (3 meses):</b> <span style="color:var(--accent); font-weight:700;">' + (sv.proximoServicio ? new Date(sv.proximoServicio).toLocaleDateString() : 'N/D') + '</span><br>' +
+                    '<b>Fecha de Servicio:</b> ' + (sv.fecha ? formatearFechaLocal(sv.fecha) : 'N/D') + '<br>' +
+                    '<b>Próximo Servicio (3 meses):</b> <span style="color:var(--accent); font-weight:700;">' + (proxCalculado ? formatearFechaLocal(proxCalculado) : 'N/D') + '</span><br>' +
                     '<b>Registrado por:</b> ' + esc(sv.registradoPor || 'N/D') +
                   '</div>';
 
@@ -612,6 +628,32 @@
     return str ? String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') : '';
   }
 
+  function formatearFechaLocal(fechaStr) {
+    if (!fechaStr) return 'N/D';
+    var partes = String(fechaStr).split('T')[0].split('-');
+    if (partes.length === 3) {
+      return parseInt(partes[2], 10) + '/' + parseInt(partes[1], 10) + '/' + partes[0];
+    }
+    var d = new Date(fechaStr);
+    return isNaN(d.getTime()) ? String(fechaStr) : d.toLocaleDateString();
+  }
+
+  function calcularFechaMasTresMeses(fechaStr) {
+    if (!fechaStr) return '';
+    var partes = String(fechaStr).split('T')[0].split('-');
+    if (partes.length !== 3) return '';
+    var anio = parseInt(partes[0], 10);
+    var mesIndex = parseInt(partes[1], 10) - 1 + 3;
+    var dia = parseInt(partes[2], 10);
+
+    var anioFinal = anio + Math.floor(mesIndex / 12);
+    var mesFinal = ((mesIndex % 12) + 12) % 12;
+    var ultimoDiaMes = new Date(anioFinal, mesFinal + 1, 0).getDate();
+    var diaFinal = Math.min(dia, ultimoDiaMes);
+
+    return anioFinal + '-' + String(mesFinal + 1).padStart(2, '0') + '-' + String(diaFinal).padStart(2, '0');
+  }
+
   function archivoADataUrl(file) {
     return new Promise(function(resolve, reject) {
       var reader = new FileReader();
@@ -621,7 +663,6 @@
     });
   }
 
-  // Gancho listo para backend de IA estructurada (sin exponer API keys en frontend)
   async function analizarFichaConIA(imageDataUrl, textoOcr) {
     if (!AI_FICHA_ENDPOINT) return null;
     var resp = await fetch(AI_FICHA_ENDPOINT, {
@@ -660,7 +701,6 @@
     if (datos.tipo) document.getElementById('eq-tipo').value = String(datos.tipo).trim();
   }
 
-  // Transcripción de ficha técnica
   window.procesarFichaTecnica = async function(event) {
     var file = event.target.files && event.target.files[0];
     var statusEl = document.getElementById('ocr-status');
@@ -707,7 +747,6 @@
   function aplicarDatosFichaTecnica(texto) {
     var upper = texto.toUpperCase();
 
-    // 1. Marca
     var marcasConocidas = [
       'FREYVEER', 'CARRIER', 'MABE', 'MIRAGE', 'LG', 'YORK', 'TRANE',
       'MIDEA', 'DAIKIN', 'SAMSUNG', 'HISENSE', 'PANASONIC', 'PRIME', 'AUX', 'LENOX'
@@ -726,7 +765,6 @@
       }
     }
 
-    // 2. Capacidad (BTU o Toneladas)
     var selectTon = document.getElementById('eq-toneladas');
     var btuMatch = upper.replace(/,/g, '').match(/\b(12000|18000|24000|36000|60000)\s*BTU\b/);
     var tonMatch = upper.match(/\b(1\.5|1|2|3|5)\s*(TON|TR)\b/);
@@ -747,7 +785,6 @@
       else if (ton === '5') selectTon.value = '5 Ton (60,000 BTU)';
     }
 
-    // 3. Refrigerante
     var refMatch = upper.match(/\b(R-?410A|R-?32|R-?22|R-?407C)\b/);
     if (refMatch) {
       var refNorm = refMatch[1].replace(/^R(\d)/, 'R-$1');
@@ -760,7 +797,6 @@
       }
     }
 
-    // 4. Voltaje
     var selVolt = document.getElementById('eq-voltaje');
     if (/\b220\s*V\b/.test(upper) && /\b3\s*(PH|F|FASE)\b/.test(upper)) {
       selVolt.value = '220V / 3F';
@@ -770,14 +806,12 @@
       selVolt.value = '110-127V / 1F';
     }
 
-    // 5. Tipo de equipo
     var selTipo = document.getElementById('eq-tipo');
     if (/\bINVERTER\b/.test(upper)) selTipo.value = 'Mini Split Inverter';
     else if (/\bCASSETTE\b/.test(upper)) selTipo.value = 'Cassette';
     else if (/\b(PISO\s*TECHO|FLOOR\s*CEILING)\b/.test(upper)) selTipo.value = 'Piso Techo';
     else if (/\bVENTANA\b/.test(upper)) selTipo.value = 'Ventana';
 
-    // 6. Modelo y Serie por línea
     var lineas = texto.split(/\r?\n/);
     for (var k = 0; k < lineas.length; k++) {
       var ln = lineas[k].trim();
@@ -852,23 +886,49 @@
     document.getElementById('modal-equipo').style.display = 'flex';
   };
 
+  window.aplicarTipoServicio = function() {
+    var seleccion = document.getElementById('sv-tipo-opcion').value;
+    if (seleccion) {
+      document.getElementById('sv-desc').value = seleccion;
+    }
+  };
+
+  function sincronizarSelectorTipoServicio(descripcionActual) {
+    var sel = document.getElementById('sv-tipo-opcion');
+    var descTrim = (descripcionActual || '').trim();
+    var encontrada = false;
+    for (var i = 0; i < sel.options.length; i++) {
+      if (sel.options[i].value && sel.options[i].value.toLowerCase() === descTrim.toLowerCase()) {
+        sel.selectedIndex = i;
+        encontrada = true;
+        break;
+      }
+    }
+    if (!encontrada) sel.selectedIndex = 0;
+  }
+
   window.abrirModalServicio = function() {
     document.getElementById('modal-servicio-titulo').textContent = 'Registrar Mantenimiento / Servicio';
     document.getElementById('sv-id').value = '';
     document.getElementById('sv-aula').value = '';
+    document.getElementById('sv-tipo-opcion').selectedIndex = 0;
     document.getElementById('sv-desc').value = '';
     var hoy = new Date();
-    document.getElementById('sv-fecha').valueAsDate = hoy;
+    var yyyy = hoy.getFullYear();
+    var mm = String(hoy.getMonth() + 1).padStart(2, '0');
+    var dd = String(hoy.getDate()).padStart(2, '0');
+    document.getElementById('sv-fecha').value = yyyy + '-' + mm + '-' + dd;
     calcularProximoServicio();
     document.getElementById('modal-servicio').style.display = 'flex';
   };
 
   window.calcularProximoServicio = function() {
     var fechaStr = document.getElementById('sv-fecha').value;
-    if (!fechaStr) return;
-    var f = new Date(fechaStr);
-    f.setMonth(f.getMonth() + 3);
-    document.getElementById('sv-proximo').value = f.toISOString().split('T')[0];
+    if (!fechaStr) {
+      document.getElementById('sv-proximo').value = '';
+      return;
+    }
+    document.getElementById('sv-proximo').value = calcularFechaMasTresMeses(fechaStr);
   };
 
   window.editarServicio = function(id) {
@@ -878,8 +938,9 @@
     document.getElementById('sv-id').value = sv.id;
     document.getElementById('sv-aula').value = sv.aula || '';
     document.getElementById('sv-desc').value = sv.descripcion || '';
+    sincronizarSelectorTipoServicio(sv.descripcion || '');
     document.getElementById('sv-fecha').value = sv.fecha || '';
-    document.getElementById('sv-proximo').value = sv.proximoServicio || '';
+    calcularProximoServicio();
     document.getElementById('modal-servicio').style.display = 'flex';
   };
 
@@ -925,7 +986,8 @@
     var aula = document.getElementById('sv-aula').value;
     var descripcion = document.getElementById('sv-desc').value;
     var fecha = document.getElementById('sv-fecha').value;
-    var proximoServicio = document.getElementById('sv-proximo').value;
+    var proximoServicio = calcularFechaMasTresMeses(fecha);
+    document.getElementById('sv-proximo').value = proximoServicio;
 
     try {
       if (id) {
